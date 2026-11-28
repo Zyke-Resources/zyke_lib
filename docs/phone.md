@@ -102,7 +102,7 @@ local sent, reason = Z.sendPhoneMessage(source, "Your code is 4821", {number = "
 
 ### `Z.onPhoneMessage(phoneNumber, handler)` (server)
 
-Calls `handler` each time a player texts `phoneNumber`. The number does not need an owner, so a resource can run its own contact, such as an informant who answers with `Z.sendPhoneMessage`. Texts are heard only while sd-phone or lb-phone runs. The handler stays registered while another phone runs, and hears texts again once a supported one starts.
+Calls `handler` each time a player texts `phoneNumber`. The number does not need an owner, so a resource can run its own contact, such as an informant who answers with `Z.sendPhoneMessage`. Texts are heard only while sd-phone, lb-phone or yseries runs. The handler stays registered while another phone runs, and hears texts again once a supported one starts.
 
 ```lua
 Z.onPhoneMessage("5550199", function(message)
@@ -115,7 +115,7 @@ end)
 - `phoneNumber` (string | number, required) -- compared with `Z.normalizePhoneNumber`. Use digits only, sd-phone strips everything else.
 - `handler` (fun(message: IncomingPhoneMessage), required) -- may yield. `message` holds `from` and `to` (as the phone stores them), `message` (the text) and `plyId` (the sender, `nil` when they could not be found online).
 
-Only plain texts from players reach the handler. Pictures, group texts and sd-phone's system texts (the ones `Z.sendPhoneMessage` sends) are skipped, so a reply never loops back. On lb-phone the sender is found through `Z.getPhoneNumberOwner`, since its event carries no player id.
+Only plain texts from players reach the handler. Pictures, group texts and sd-phone's system texts (the ones `Z.sendPhoneMessage` sends) are skipped, so a reply never loops back. On lb-phone and yseries the sender is found through `Z.getPhoneNumberOwner`, since its event carries no player id.
 
 ---
 
@@ -268,7 +268,7 @@ Apps (`Z.registerPhoneApp`) and the data check (`Z.hasPhoneData`) work on sd-pho
 |---|---|---|---|---|---|---|---|
 | sd-phone | yes | yes | online & offline | yes, stored for offline players | yes | yes | local source (1.0.5) |
 | lb-phone | yes | yes | online | yes | yes | no | official docs |
-| yseries | yes | yes | online (primary phone only) | yes, the target number must exist | no | no | official docs |
+| yseries | yes | yes | online (primary phone only) | yes, the target number must exist | yes | no | official docs |
 | okokPhone | yes | no | online | yes | no | no | official docs |
 | roadphone | yes (Pro by source, base by identifier) | yes | online | yes | no | no | official docs |
 | gksphone | yes | no | online | yes, system message | no | no | official docs |
@@ -281,7 +281,7 @@ Apps (`Z.registerPhoneApp`) and the data check (`Z.hasPhoneData`) work on sd-pho
 | Framework (QBCore, Qbox) | `charinfo.phone` | yes | online & offline | no | no | no | source |
 | Framework (ESX) | the `phoneNumber` player variable, else `users.phone_number` when the column exists | yes | online & offline | no | no | no | source |
 
-lb-phone's docs do not say whether it fires its sent event for a number nobody owns, so test `Z.onPhoneMessage` on an lb-phone server before relying on it.
+The lb-phone and yseries docs do not say whether they fire their sent event for a number nobody owns, so test `Z.onPhoneMessage` on such a server before relying on it.
 
 The gallery methods cover sd-phone only. The other phones were not checked for gallery exports yet, and return `"unsupported"`.
 
