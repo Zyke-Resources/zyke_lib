@@ -120,4 +120,42 @@ function Functions.money.remove(player, account, amount, details)
     return false
 end
 
+-- The accounts this server's framework holds money in, by the names it uses, to pick from in a UI
+-- ox_inventory carries dirty money as the black_money item, which is listed when the framework has no account for it
+---@return {name: string, label: string}[] accounts @ Sorted by label, the label is the name where the framework has none
+function Functions.money.getAccounts()
+    local accounts = {}
+
+    if (Framework == "ESX") then
+        for name, account in pairs(ESX.GetConfig().Accounts) do
+            accounts[#accounts + 1] = {name = name, label = account.label or name}
+        end
+    elseif (Framework == "QB") then
+        -- Qbox's qb-core object holds its config in lowercase
+        local money = QB.Config.Money or QB.Config.money
+        local moneyTypes = money.MoneyTypes or money.moneyTypes
+
+        for name in pairs(moneyTypes) do
+            accounts[#accounts + 1] = {name = name, label = name}
+        end
+    end
+
+    local hasDirtyMoney = false
+    for i = 1, #accounts do
+        if (accounts[i].name == "black_money" or accounts[i].name == "dirty_cash") then hasDirtyMoney = true end
+    end
+
+    if (Inventory == "OX" and not hasDirtyMoney) then
+        local item = Functions.getItem("black_money")
+
+        if (item) then accounts[#accounts + 1] = {name = "black_money", label = item.label} end
+    end
+
+    table.sort(accounts, function(a, b)
+        return a.label < b.label
+    end)
+
+    return accounts
+end
+
 return Functions.money
