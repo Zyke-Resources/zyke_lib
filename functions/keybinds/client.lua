@@ -31,7 +31,7 @@ Functions.keybinds = {}
 ---@field detail? string | KeybindDetail @ Shown beside the title, such as a distance
 ---@field warning? string @ Why what the panel is about can not be done, floating above it
 ---@field hint? string @ What to do next, floating above it; a warning takes its place
----@field position? "bottom-left" | "bottom-center" | "bottom-right" @ Defaults to "bottom-center"
+---@field position? "bottom-left" | "bottom-center" | "bottom-right" | "center-left" @ Defaults to "bottom-center"; center-left stands halfway down the left edge, clear of the HUDs in the corner
 ---@field bar? KeybindBar
 ---@field maxWidth? number @ Percent of the screen's width the panel may take before its keys wrap, defaults to 80
 

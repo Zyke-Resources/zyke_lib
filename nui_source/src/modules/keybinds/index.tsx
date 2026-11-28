@@ -5,7 +5,7 @@ import KeybindPanel from "./KeybindPanel";
 import type { KeybindPanelEntry, KeybindPosition } from "./types";
 import "./keybinds.css";
 
-const positions: KeybindPosition[] = ["bottom-left", "bottom-center", "bottom-right"];
+const positions: KeybindPosition[] = ["bottom-left", "bottom-center", "bottom-right", "center-left"];
 
 /**
  * Keybinds Module

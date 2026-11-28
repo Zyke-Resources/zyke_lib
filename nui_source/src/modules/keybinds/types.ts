@@ -18,7 +18,7 @@ export interface KeybindBar {
 	selected: number;
 }
 
-export type KeybindPosition = "bottom-left" | "bottom-center" | "bottom-right";
+export type KeybindPosition = "bottom-left" | "bottom-center" | "bottom-right" | "center-left";
 
 export interface KeybindPanelData {
 	items: KeybindItemData[];

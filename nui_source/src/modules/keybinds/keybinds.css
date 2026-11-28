@@ -56,6 +56,12 @@
 	align-items: flex-end;
 }
 
+/* Halfway down the left edge, clear of the HUDs and the minimap in the bottom-left corner */
+.keybinds-center-left {
+	align-items: flex-start;
+	justify-content: center;
+}
+
 .keybinds-group {
 	max-width: 80%;
 	display: flex;
