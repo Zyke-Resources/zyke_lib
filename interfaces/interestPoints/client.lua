@@ -35,7 +35,9 @@
 ---@field active? boolean @ Expands the ring into the key prompt; aim sets decide this themselves
 ---@field opacity? number @ 0-1, defaults to 1
 ---@field reach? number @ Metres from the player an aim set's point can be aimed at, any distance when omitted
----@field showDistance? number @ Metres from the player the marker shows within, overrides the set's. Never less than a little past the reach
+---@field showDistance? number @ Metres from the player the marker shows within, overrides the set's. Raised to a little past the reach unless exactShowDistance is set
+---@field exactShowDistance? boolean @ The point's own showDistance is used as given, with a shorter fade where needed so the marker is full within reach. Below the reach it also limits where the point can be aimed at
+---@field showFade? number @ Metres the marker fades in over inside its show distance, worked out when the set is replaced
 ---@field rooms? integer[] | table<integer, true> @ Room indexes of the point's interior that count as one room, such as a shop the interior splits into a counter room and a front room open to it; a list when set, a lookup once the set is replaced
 ---@field visualId? string @ resource:set:id, built once when the set is replaced
 ---@field resolved? vector3 | false @ World position at the last judgement, false while it is in another room
@@ -717,7 +719,7 @@ local function judge(now, paused, targeting)
                 -- Nothing shows while the targeting key is up, so there is nothing to read
                 local coords = targeting and resolveCoords(point) or nil
                 -- Checked before the room, which costs more, so a point out of range reads nothing else
-                local fade = coords and point.showDistance and (point.showDistance - #(coords - pedCoords)) / showFadeDistance or 1.0
+                local fade = coords and point.showDistance and (point.showDistance - #(coords - pedCoords)) / point.showFade or 1.0
                 if (fade < 0.0) then coords = nil end
                 if (coords and set.rooms and not isInPlayerRoom(visual, point, coords, now)) then coords = nil end
 
@@ -989,7 +991,16 @@ Functions.setInterestPoints = function(id, points, options)
             local single = pointOptions and #pointOptions == 1 and pointOptions[1]
             local hint = single and single.hint or point.hint
             local reach = tonumber(point.reach)
-            local showDistance = tonumber(point.showDistance) or setShowDistance
+            local ownShowDistance = tonumber(point.showDistance)
+            local showDistance = ownShowDistance or setShowDistance
+            local showFade = showFadeDistance
+
+            if (ownShowDistance and point.exactShowDistance == true) then
+                -- Never zero, it is divided by
+                showFade = math.max(math.min(showFadeDistance, ownShowDistance - (reach or 0.0)), 0.01)
+            elseif (showDistance) then
+                showDistance = math.max(showDistance, (reach or 0.0) + guideReachMargin + showFadeDistance)
+            end
 
             normalized[#normalized + 1] = {
                 id = point.id,
@@ -1006,7 +1017,8 @@ Functions.setInterestPoints = function(id, points, options)
                 active = point.active,
                 opacity = tonumber(point.opacity),
                 reach = reach,
-                showDistance = showDistance and math.max(showDistance, (reach or 0.0) + guideReachMargin + showFadeDistance),
+                showDistance = showDistance,
+                showFade = showFade,
                 rooms = toRoomLookup(point.rooms),
                 visualId = ("%s:%s:%s"):format(resourceName, id, point.id),
             }
