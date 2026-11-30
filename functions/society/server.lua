@@ -178,7 +178,10 @@ function Functions.society.ensure(name, label)
 
         return result ~= nil and (result.success == true or result.account ~= nil)
     elseif (BankingSystem == "RENEWED_BANKING") then
-        -- Returns the account as it is when it already exists
+        -- CreateJobAccount only checks its cache, which it fills from the database a moment after it starts, so
+        -- during boot it inserts an account that already exists and errors on the duplicate key
+        if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts_new` WHERE `id` = ?", {name})) then return true end
+
         return exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0) ~= nil
     elseif (BankingSystem) then
         local balance = Functions.society.get(name)
