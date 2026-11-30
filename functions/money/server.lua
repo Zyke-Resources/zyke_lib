@@ -34,13 +34,15 @@ local function translateAccount(account)
     return account
 end
 
+-- False when nothing was added: the character isn't found, has no room for cash carried as an item, or the framework refused
 ---@param player Character | CharacterIdentifier | PlayerId
 ---@param account string? @cash default
 ---@param amount number
 ---@param details string?
+---@return boolean added
 function Functions.money.add(player, account, amount, details)
     local player = Functions.getPlayerData(player)
-    if (not player) then return end
+    if (not player) then return false end
 
     if (not account) then account = "cash" end
 
@@ -51,11 +53,17 @@ function Functions.money.add(player, account, amount, details)
         Inventory == "OX"
         and (account == "black_money" or account == "dirty_cash")
     ) then
-        return Functions.addItem(player, "black_money", amount)
+        -- ESX does not say whether the item was added
+        if (not Functions.canCarryItem(player, "black_money", amount)) then return false end
+
+        return Functions.addItem(player, "black_money", amount) == true
     end
 
-    if (Framework == "ESX") then player.addAccountMoney(account, amount, details) return end
-    if (Framework == "QB") then player.Functions.AddMoney(account, amount, details) return end
+    -- Older versions answer nothing
+    if (Framework == "ESX") then return player.addAccountMoney(account, amount, details) ~= false end
+    if (Framework == "QB") then return player.Functions.AddMoney(account, amount, details) ~= false end
+
+    return false
 end
 
 ---@param player Character | CharacterIdentifier | PlayerId
