@@ -115,29 +115,27 @@ end
 ---@param format FuelCanFormat
 ---@param plyId PlayerId
 ---@param slot integer
----@param litres number
----@return number? drained
-local function drainMetadata(format, plyId, slot, litres)
+---@return Item? item
+local function getCanItem(format, plyId, slot)
     local item = Functions.getInventorySlot(plyId, slot)
     if (not item or not item.metadata) then return nil end
 
-    local isCan = false
-
     for i = 1, #format.items do
-        if (format.items[i] == item.name) then isCan = true end
+        if (format.items[i] == item.name) then return item end
     end
 
-    if (not isCan) then return nil end
+    return nil
+end
 
-    local key, value = readValue(format, item.metadata)
-    -- The value is kept in steps, rounded up so no more than litres is drained, and only what it leaves counts
-    local left = math.ceil((value - litres / format.litres * format.full) / format.step - 1e-6) * format.step
-    left = math.max(0.0, left)
-
-    if (format.step >= 1.0) then left = math.floor(left) end
-
-    local drained = (value - left) / format.full * format.litres
-    if (drained <= 0.0) then return nil end
+-- setItemMetadata returns nothing on ox_inventory, so the slot is read back to know the value was kept
+---@param format FuelCanFormat
+---@param plyId PlayerId
+---@param item Item
+---@param key string
+---@param value number
+---@return boolean written
+local function writeValue(format, plyId, item, key, value)
+    if (format.step >= 1.0) then value = math.floor(value) end
 
     local metadata = {}
 
@@ -146,19 +144,64 @@ local function drainMetadata(format, plyId, slot, litres)
     end
 
     -- cdn-fuel keeps its litres as a string
-    metadata[key] = type(item.metadata[key]) == "string" and tostring(left) or left
+    metadata[key] = type(item.metadata[key]) == "string" and tostring(value) or value
 
-    if (format.mirror and metadata[format.mirror] ~= nil) then metadata[format.mirror] = left end
+    if (format.mirror and metadata[format.mirror] ~= nil) then metadata[format.mirror] = value end
 
     -- Renewed-Fuel's optional ox_inventory edits keep a can's gallons and weight beside its durability
     if (FuelSystem == "Renewed-Fuel") then
-        if (metadata.oilAmount ~= nil) then metadata.oilAmount = exports["Renewed-Fuel"]:DurabilityToGallons(left) end
-        if (metadata.weight ~= nil) then metadata.weight = exports["Renewed-Fuel"]:GetFuelCanWeight(left) end
+        if (metadata.oilAmount ~= nil) then metadata.oilAmount = exports["Renewed-Fuel"]:DurabilityToGallons(value) end
+        if (metadata.weight ~= nil) then metadata.weight = exports["Renewed-Fuel"]:GetFuelCanWeight(value) end
     end
 
-    if (Functions.setItemMetadata(plyId, slot, metadata) == false) then return nil end
+    if (Functions.setItemMetadata(plyId, item.slot, metadata) == false) then return false end
+
+    local written = Functions.getInventorySlot(plyId, item.slot)
+    local writtenValue = written and written.name == item.name and written.metadata and tonumber(written.metadata[key])
+
+    return writtenValue ~= nil and math.abs(writtenValue - value) < 1e-6
+end
+
+---@param format FuelCanFormat
+---@param plyId PlayerId
+---@param slot integer
+---@param litres number
+---@return number? drained
+local function drainMetadata(format, plyId, slot, litres)
+    local item = getCanItem(format, plyId, slot)
+    if (not item) then return nil end
+
+    local key, value = readValue(format, item.metadata)
+    -- The value is kept in steps, rounded up so no more than litres is drained, and only what it leaves counts
+    local left = math.ceil((value - litres / format.litres * format.full) / format.step - 1e-6) * format.step
+    left = math.max(0.0, left)
+
+    local drained = (value - left) / format.full * format.litres
+    if (drained <= 0.0) then return nil end
+    if (not writeValue(format, plyId, item, key, left)) then return nil end
 
     return drained
+end
+
+---@param format FuelCanFormat
+---@param plyId PlayerId
+---@param slot integer
+---@param litres number
+---@return number? filled
+local function fillMetadata(format, plyId, slot, litres)
+    local item = getCanItem(format, plyId, slot)
+    if (not item) then return nil end
+
+    local key, value = readValue(format, item.metadata)
+    -- The value is kept in steps, rounded down so no more than litres is added and a full can is never passed
+    local filled = math.floor((value + litres / format.litres * format.full) / format.step + 1e-6) * format.step
+    filled = math.min(format.full, filled)
+
+    -- ox_inventory keeps the value a hair off its step, so a can within half a step of full counts as full
+    if (filled - value < format.step / 2) then return nil end
+    if (not writeValue(format, plyId, item, key, filled)) then return nil end
+
+    return (filled - value) / format.full * format.litres
 end
 
 -- Takes up to litres out of the can in a slot, as long as it still holds fuelType
@@ -180,6 +223,30 @@ function Functions.fuelCan.drain(plyId, slot, litres, fuelType)
     if (not format) then return nil end
 
     return drainMetadata(format, plyId, slot, amount)
+end
+
+-- Adds up to litres of fuelType to the can in a slot, as far as it has room. A can holding another fuel type is refused,
+-- an empty one takes fuelType where the fuel system keeps a type on the can
+---@param plyId PlayerId
+---@param slot integer
+---@param litres number
+---@param fuelType string
+---@return number? filled @ Litres added, nil when nothing was
+function Functions.fuelCan.fill(plyId, slot, litres, fuelType)
+    if (litres <= 0.0) then return nil end
+
+    local can = Functions.fuelCan.getCan(plyId, slot)
+    if (not can) then return nil end
+
+    local amount = math.min(litres, can.capacity - can.litres)
+    if (amount <= 0.0) then return nil end
+
+    if (can.fuelType ~= fuelType) then return nil end
+
+    local format = getFormat()
+    if (not format) then return nil end
+
+    return fillMetadata(format, plyId, slot, amount)
 end
 
 return Functions.fuelCan

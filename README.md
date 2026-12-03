@@ -87,6 +87,7 @@ Some inventories offer a lot of backwards-compatible functionality and you may n
 -   `systems/fuel.lua`
 -   `functions/getFuel/client.lua`
 -   `functions/setFuel/client.lua`
+-   `functions/fuelCan/server.lua`: jerry cans in a player's inventory, `Z.fuelCan.getCans`, `getCan`, `drain` and `fill`. `fill(plyId, slot, litres, fuelType)` adds up to `litres` to the can in that slot, never past its capacity, and returns the litres added or `nil`. A can holding another fuel type is refused, an empty can takes the new type where the fuel system keeps one on the can
 
 ### Door Lock
 
