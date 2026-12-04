@@ -144,6 +144,7 @@ A spot is one place on the entity, or in the world, where options are offered.
 | `reach` | Metres the player can use it from |
 | `flat` | Reach ignores height |
 | `showDistance` | Metres it is marked from |
+| `opacity` | 0 to 1. Dims a point that can not be used right now, where a system can |
 | `options` | Ids of the top-level options offered here. All of them when omitted |
 | `data` | Anything; handed to the option functions as `ctx.data` |
 
@@ -154,9 +155,9 @@ Target menus have no spots: they list an option when the player is in reach of a
 | Field | Meaning |
 | --- | --- |
 | `id` | Unique within the interaction, submenus included |
-| `label` | Shown text. Use a locale key |
+| `label` | Shown text. Use a locale key. A function `(ctx)` returning the text is read on every refresh; a target menu reads it once when the interaction is added, without an entity |
 | `icon` | Font Awesome classes, for systems that show icons |
-| `hint` | Smaller line under the label, for systems that show one |
+| `hint` | Smaller line under the label, for systems that show one. A string, or a function `(ctx)` like the label |
 | `canInteract` | Function `(ctx)`; the option is hidden while it returns false. Must not yield |
 | `onSelect` | Function `(ctx)`; may yield. Return `false` when the action was refused, which shakes the point where a system can |
 | `options` | Options that open as a submenu. Listed with the parent's label where a system has no menus |

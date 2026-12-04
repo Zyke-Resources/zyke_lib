@@ -13,9 +13,9 @@ Functions.interact = {}
 
 ---@class InteractionOption
 ---@field id string @ Unique within the interaction, submenus included
----@field label string
+---@field label string | fun(ctx: InteractionContext): string @ A function is read on every refresh; a target menu reads it once, without an entity
 ---@field icon? string @ Font Awesome classes, for systems that show icons
----@field hint? string @ Smaller line under the label, for systems that show one
+---@field hint? string | fun(ctx: InteractionContext): string? @ Smaller line under the label, for systems that show one
 ---@field canInteract? fun(ctx: InteractionContext): boolean? @ Hidden while it returns false
 ---@field onSelect? fun(ctx: InteractionContext): boolean? @ May yield. Returning false says the action was refused, which shakes the point where a system can
 ---@field options? InteractionOption[] @ Opens as a submenu, listed with its parent's label where a system has no menus
@@ -29,6 +29,7 @@ Functions.interact = {}
 ---@field reach? number @ Metres the player can use it from
 ---@field flat? boolean @ Reach ignores height
 ---@field showDistance? number @ Metres it is marked from
+---@field opacity? number @ 0 to 1, dims a point that can not be used right now where a system can
 ---@field options? string[] @ Ids of the top-level options offered here, all of them when omitted
 ---@field data? any
 
@@ -84,11 +85,14 @@ Functions.interact = {}
 ---@field reach number
 ---@field flat? boolean
 ---@field showDistance? number
+---@field opacity? number
 ---@field allowed? table<string, true>
 ---@field data? any
 
 ---@class InteractionBranch
 ---@field node InteractionNode
+---@field label string
+---@field hint? string
 ---@field options? InteractionBranch[]
 
 ---@class InteractionEntry
@@ -103,6 +107,7 @@ Functions.interact = {}
 ---@field reach number
 ---@field flat? boolean
 ---@field showDistance? number
+---@field opacity? number
 ---@field ignoreRooms? boolean
 ---@field inReach boolean
 ---@field entries InteractionEntry[]
@@ -224,6 +229,7 @@ local function resolveSpot(registration, raw, entity, index)
         reach = raw.reach or registration.reach,
         flat = raw.flat,
         showDistance = raw.showDistance or registration.showDistance,
+        opacity = raw.opacity,
         allowed = allowed,
         data = data,
     }
@@ -283,27 +289,38 @@ local function isAvailable(node, ctx)
     return true
 end
 
+-- A label or hint can be a function, so it can say what the option does to this entity right now
+---@param text? string | fun(ctx: InteractionContext): string?
+---@param ctx InteractionContext
+---@return string? text
+local function readText(text, ctx)
+    if (type(text) ~= "function") then return text end
+
+    return text(ctx)
+end
+
 ---@param nodes InteractionNode[]
 ---@param allowed? table<string, true> @ Only read for the top level
----@param ctx? InteractionContext @ Every option is kept without one
+---@param ctx InteractionContext
+---@param isChecked boolean @ Every option is kept when false
 ---@return InteractionBranch[] branches
-local function createBranches(nodes, allowed, ctx)
+local function createBranches(nodes, allowed, ctx, isChecked)
     local branches = {}
 
     for i = 1, #nodes do
         local node = nodes[i]
         local isOffered = not allowed or allowed[node.id] == true
 
-        if (isOffered and ctx) then
-            ctx.option = node.id
-            isOffered = not node.canInteract or node.canInteract(ctx) == true
-        end
+        ctx.option = node.id
+
+        if (isOffered and isChecked) then isOffered = not node.canInteract or node.canInteract(ctx) == true end
 
         if (isOffered) then
-            local children = node.options and createBranches(node.options, nil, ctx)
+            local label, hint = readText(node.label, ctx) or "", readText(node.hint, ctx)
+            local children = node.options and createBranches(node.options, nil, ctx, isChecked)
 
             -- A menu with nothing left in it is not worth opening
-            if (not children or #children > 0) then branches[#branches + 1] = {node = node, options = children} end
+            if (not children or #children > 0) then branches[#branches + 1] = {node = node, options = children, label = label, hint = hint} end
         end
     end
 
@@ -319,7 +336,7 @@ local function flattenBranches(branches, prefix, leaves)
 
     for i = 1, #branches do
         local branch = branches[i]
-        local label = prefix and ("%s: %s"):format(prefix, branch.node.label) or branch.node.label
+        local label = prefix and ("%s: %s"):format(prefix, branch.label) or branch.label
 
         if (branch.options) then
             flattenBranches(branch.options, label, leaves)
@@ -439,6 +456,24 @@ end
 
 -- ##### Target menus ##### --
 
+-- A target menu takes its labels when the options are added, before any entity or spot is known
+---@param registration InteractionRegistration
+---@return InteractionContext ctx
+local function createStaticContext(registration)
+    return {id = registration.id, option = "", spot = "main", entity = registration.entity, coords = registration.coords or zeroOffset, distance = 0.0, data = registration.data}
+end
+
+---@param registration InteractionRegistration
+---@param node InteractionNode
+---@return string label
+local function readStaticLabel(registration, node)
+    local ctx = createStaticContext(registration)
+
+    ctx.option = node.id
+
+    return readText(node.label, ctx) or ""
+end
+
 ---@type table<string, {registration: InteractionRegistration, entity?: integer, at: integer, spots: ResolvedSpot[]}>
 local spotCache = {}
 
@@ -554,7 +589,7 @@ local function createOxOptions(registration, nodes, distance, options)
 
         options[#options + 1] = applyExtras({
             name = node.name,
-            label = node.label,
+            label = readStaticLabel(registration, node),
             icon = node.icon,
             distance = distance,
             menuName = node.parent and node.parent.name or nil,
@@ -574,7 +609,7 @@ end
 ---@return table[] options
 ---@return string[] labels
 local function createQbOptions(registration)
-    local leaves = flattenBranches(createBranches(registration.nodes))
+    local leaves = flattenBranches(createBranches(registration.nodes, nil, createStaticContext(registration), false))
     local options, labels, byLabel = {}, {}, {}
 
     for i = 1, #leaves do
@@ -841,6 +876,7 @@ local function collectSpot(collected, registration, spot, pedCoords)
             reach = spot.reach,
             flat = spot.flat,
             showDistance = spot.showDistance,
+            opacity = spot.opacity,
             ignoreRooms = registration.ignoreRooms,
             inReach = false,
             entries = {},
@@ -849,7 +885,7 @@ local function collectSpot(collected, registration, spot, pedCoords)
     end
 
     -- Out of reach every option is kept unchecked, the point is then only marked
-    local branches = createBranches(registration.nodes, spot.allowed, inReach and createContext(registration, spot, nil, pedCoords) or nil)
+    local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), inReach)
 
     if (inReach and not point.inReach) then point.inReach, point.entries = true, {} end
     if (inReach ~= point.inReach or #branches == 0) then return end
@@ -926,8 +962,8 @@ local function createPointRows(branches, rows)
 
         rows[#rows + 1] = {
             id = branch.node.name,
-            label = branch.node.label,
-            hint = branch.node.hint,
+            label = branch.label,
+            hint = branch.hint,
             options = branch.options and createPointRows(branch.options, {}) or nil,
         }
     end
@@ -942,7 +978,7 @@ backends.points = {
 
         for i = 1, #shown do
             local point = shown[i]
-            local marker = {id = point.key, entity = point.entity, coords = point.coords}
+            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity}
 
             if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
 
@@ -1006,7 +1042,7 @@ end)
 
 ---@type table<string, {signature: string, names: string[], netId?: integer, entity?: integer, coordsId?: string}>
 local sleeplessPoints = {}
--- Metres of height a flat reach is given there, enough for a point at the player's feet or above their head
+-- Metres of height a flat reach is given there
 local flatReachMargin = 1.5
 
 ---@param key string
@@ -1112,8 +1148,8 @@ backends.sleepless_interact = {
 local function getSystem()
     local style = settings.style
 
+    -- sleepless_interact also answers as a target system, but only places an option where its own exports tell it to
     if (Target and style ~= "point" and InteractionSystem == "TARGET") then return "target" end
-    -- It also answers as a target system, but only places an option where it is told to through its own exports
     if (InteractionSystem == "SLEEPLESS") then return "sleepless_interact" end
     if (Target and style == "target") then return "target" end
 
