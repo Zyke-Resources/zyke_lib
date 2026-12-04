@@ -59,6 +59,10 @@ return {
     -- Players can change it for themselves in the GTA key binding settings
     interestPointBackKey = "Q",
 
+    -- Default key that uses the interest point you aim at, in every resource that leaves the key to the library
+    -- Players can change it for themselves in the GTA key binding settings
+    interactKey = "E",
+
     -- The column the missions of every resource stack in, such as a player's jobs and the robbery they are part of
     -- position is "top-left", "top-right", "center-left", "center-right", "bottom-left" or "bottom-right"
     -- offset is the gap to the screen edges, in percent of the screen height

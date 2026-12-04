@@ -169,6 +169,7 @@ local systemDefinitions = {
     {name = "framework", global = "Framework", isAlwaysAwaited = true},
     {name = "inventory", global = "Inventory", isAlwaysAwaited = true},
     {name = "target", global = "Target"},
+    {name = "interaction", global = "InteractionSystem"},
     {name = "gang", global = "GangSystem"},
     {name = "fuel", global = "FuelSystem"},
     {name = "vehicleKeys", global = "VehicleKeysSystem"},

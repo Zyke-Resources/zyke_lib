@@ -115,6 +115,7 @@ end
 ---@param entity integer
 ---@param targetDetails EntityTargetDetails
 ---@return integer | nil id
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.addEntity(entity, targetDetails)
     ---@type EntityTargetDetails
     ---@diagnostic disable-next-line: assign-type-mismatch
@@ -146,6 +147,7 @@ end
 
 ---@param targetDetails BoxTargetDetails
 ---@return string | integer | nil id
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.addBox(targetDetails)
     ---@type BoxTargetDetails
     ---@diagnostic disable-next-line: assign-type-mismatch
@@ -191,6 +193,7 @@ function Functions.target.addBox(targetDetails)
 end
 
 ---@param id string | integer
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.remove(id)
     local details = targets[id]
     -- if (not details) then return error(("Attempting to delete non-existent target: %s"):format(id)) end
@@ -220,6 +223,7 @@ end
 ---@param model TargetModel | TargetModel[]
 ---@param targetDetails ModelTargetDetails
 ---@return integer | nil id
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.addModel(model, targetDetails)
     if (Target ~= "OX" and Target ~= "QB") then return nil end
 
@@ -251,6 +255,7 @@ end
 
 ---@param targetDetails GlobalVehicleTargetDetails
 ---@return integer | nil id
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.addGlobalVehicle(targetDetails)
     if (Target ~= "OX" and Target ~= "QB") then return nil end
 
@@ -282,6 +287,7 @@ end
 -- Options on every other player's ped
 ---@param targetDetails GlobalPlayerTargetDetails
 ---@return integer | nil id
+---@deprecated Use Z.interact, which also serves interaction points and sleepless_interact
 function Functions.target.addGlobalPlayer(targetDetails)
     if (Target ~= "OX" and Target ~= "QB") then return nil end
 

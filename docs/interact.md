@@ -1,0 +1,181 @@
+# Interactions
+
+`Z.interact` is the one way a resource says what a player can do at a place in the world. The resource declares the interaction once: where it is, and which options it has. The library shows it through the interaction system the server runs:
+
+| System | How it shows |
+| --- | --- |
+| The library's interaction points | A point in the world at each spot, used with the interact key |
+| `sleepless_interact` | Its own prompt, placed at each spot |
+| `ox_target` / `qb-target` | The options in the target menu of the entity or zone |
+
+The resource code is the same for all of them. A new interaction system is a new backend in `functions/interact/client.lua`; no resource has to change for it.
+
+Add `"interaction"` (and `"target"`, when the resource should work with target systems) to the resource's `zyke_systems` in `fxmanifest.lua`.
+
+## Which System Is Used
+
+The server picks it in `dependency_override.lua`:
+
+```lua
+-- Options: "auto", "none", "target", "sleepless_interact"
+interaction = "auto",
+```
+
+- `"auto"`: `sleepless_interact` when it is started, the library's own interaction points otherwise.
+- `"none"`: always the library's own interaction points.
+- `"target"`: every interaction goes to the target system set under `target`.
+- `"sleepless_interact"`: always `sleepless_interact`.
+
+A resource can hold itself to one kind with `Z.interact.configure({style = ...})`:
+
+- `"auto"` (default): follows the server's choice.
+- `"point"`: never the target menu. Points are drawn by the library, or by `sleepless_interact` when the server uses it.
+- `"target"`: always the target menu, when a target system is running.
+
+The interact key is one key for every resource: `interactKey` in `config.lua` (default `E`). Players rebind it under FiveM's key bindings.
+
+## Quick Start
+
+```lua
+Z.interact.add("shopCounter", {
+    coords = vector3(25.7, -1347.3, 29.5),
+    reach = 1.5,
+    options = {
+        {
+            id = "open",
+            label = T("openShop"),
+            icon = "fa-solid fa-cart-shopping",
+            onSelect = function(ctx)
+                openShop()
+            end,
+        },
+    },
+})
+```
+
+On a vehicle, with a spot at each bumper and an option that only shows at one of them:
+
+```lua
+Z.interact.add("towDetach", {
+    scope = "vehicle",
+    entities = getTowVehicles, -- Optional: the vehicles this can apply to
+    spots = function(vehicle)
+        return {
+            {id = "front", offset = vector3(0.0, 2.3, 0.0), options = {"detach"}},
+            {id = "rear", offset = vector3(0.0, -2.4, 0.0), options = {"detach", "inspect"}},
+        }
+    end,
+    reach = 1.6,
+    options = {
+        {id = "detach", label = T("detach"), canInteract = canDetach, onSelect = detach},
+        {id = "inspect", label = T("inspect"), onSelect = inspect},
+    },
+})
+```
+
+## API
+
+### `Z.interact.add(id, details)`
+
+Declares an interaction, replacing one with the same id. `id` is unique within the resource. Everything a resource added is removed when it stops.
+
+### `Z.interact.remove(id)`
+
+Removes one interaction.
+
+### `Z.interact.clear()`
+
+Removes all of the resource's interactions.
+
+### `Z.interact.refresh()`
+
+Reads spots and options again right away, in place of waiting for the next refresh. Call it when state changed that a player would see at once, such as after an option was used.
+
+### `Z.interact.configure(settings)`
+
+Settings for all of the resource's interactions. Call it before the first `add`.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `style` | `"auto"` | `"auto"`, `"point"` or `"target"`, see above |
+| `canOffer` | | Function; nothing is offered while it returns false |
+| `refreshMs` | `300` | How often spots and options are read near the player |
+| `idleMs` | `1000` | The same, while nothing is near |
+| `showDistance` | | Metres a spot is marked from |
+| `mergeDistance` | `0.3` | Spots closer together than this share one point |
+| `keepWhileSelecting` | `false` | Points stay marked while an `onSelect` runs |
+
+### `Z.interact.getSystem()`
+
+The system in use for this resource: `"points"`, `"target"` or `"sleepless_interact"`. Only needed when the resource shows something of its own that depends on it, such as a key hint.
+
+## Details
+
+Where the interaction is. Give one of `coords`, `entity` or `scope`.
+
+| Field | Meaning |
+| --- | --- |
+| `coords` | A fixed world position |
+| `entity` | One entity |
+| `scope` | Every entity of a kind: `"vehicle"`, `"ped"`, `"player"`, `"object"` or `"model"` |
+| `models` | Model names or hashes, for the `"model"` scope |
+| `entities` | Function returning the scope's entities, when the resource knows them. Saves reading the game's pools |
+| `spots` | A list of spots, or a function `(entity)` returning the spots the entity has right now |
+| `attached` | Function `(entity)` returning objects fixed to the entity, so a target menu opens on them too |
+| `zone` | For `coords`: the area a target menu opens on (`size` and `rotation` for a box, `radius` for a sphere) |
+| `targetDistance` | Metres a target menu lists the options from. Defaults to the reach |
+| `enabled` | Function; the interaction is skipped while it returns false. Checked before anything else is read, so keep it cheap |
+| `ignoreRooms` | Marked from other rooms too |
+| `priority` | Higher lists its options first where spots share a point |
+| `options` | The options, see below |
+
+An interaction with no `spots` has one spot, described by the same fields on the details themselves (`offset`, `bone`, `reach` and so on).
+
+## Spots
+
+A spot is one place on the entity, or in the world, where options are offered.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable name within the interaction. Defaults to its index |
+| `offset` | Entity-local metres, measured from the bone when one is given |
+| `bone` | Bone name or index |
+| `coords` | A world position, taken as is |
+| `reach` | Metres the player can use it from |
+| `flat` | Reach ignores height |
+| `showDistance` | Metres it is marked from |
+| `options` | Ids of the top-level options offered here. All of them when omitted |
+| `data` | Anything; handed to the option functions as `ctx.data` |
+
+Target menus have no spots: they list an option when the player is in reach of any spot that offers it, and hand the nearest one to the option functions.
+
+## Options
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Unique within the interaction, submenus included |
+| `label` | Shown text. Use a locale key |
+| `icon` | Font Awesome classes, for systems that show icons |
+| `hint` | Smaller line under the label, for systems that show one |
+| `canInteract` | Function `(ctx)`; the option is hidden while it returns false. Must not yield |
+| `onSelect` | Function `(ctx)`; may yield. Return `false` when the action was refused, which shakes the point where a system can |
+| `options` | Options that open as a submenu. Listed with the parent's label where a system has no menus |
+| `extras` | Raw option fields for one system, keyed `"ox_target"`, `"qb-target"` or `"sleepless_interact"` |
+
+Both functions get one context table:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The interaction |
+| `option` | The option id |
+| `spot` | The spot id, `"main"` for an interaction with a single spot |
+| `entity` | The entity, when there is one |
+| `coords` | World position of the spot |
+| `distance` | Metres from the player to the spot |
+| `data` | The spot's data, or the interaction's |
+
+## The Old Methods
+
+`Z.target.addEntity`, `addBox`, `addModel`, `addGlobalVehicle`, `addGlobalPlayer` and `remove` are deprecated. They keep working as before, so resources and custom work written against them do not break, but they only reach target systems. New code uses `Z.interact`.
+
+`Z.setInterestPoints` stays for points a resource draws itself, such as markers with no action. For anything a player uses, declare it with `Z.interact`, which draws those points and serves the other systems too.

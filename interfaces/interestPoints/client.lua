@@ -48,12 +48,14 @@
 ---@field aimRadius? number @ 1080p pixels from the screen centre a marker can be and still count as aimed at
 ---@field ignoreRooms? boolean @ Points show and can be aimed at from another room, and from outside their interior
 ---@field showDistance? number @ Metres from the player the markers show within. Aim sets default to the config's interestPointShowDistance, other sets show at any distance
+---@field interact? boolean @ An aim set that zyke_lib's own interact key acts on, each press is sent to the set's resource as zyke_lib:InterestPointUsed
 
 ---@class InterestPointSet
 ---@field points InterestPoint[]
 ---@field aim boolean
 ---@field rooms boolean @ Points only show to a player in their room
 ---@field aimRadius number
+---@field interact boolean @ The library's interact key acts on its aimed point
 ---@field aimed? string @ Id of the point aimed at on the last frame
 
 ---@class InterestPointVisual
@@ -152,6 +154,7 @@ local scrollNextControl, scrollPrevControl = 14, 15
 local scrollControls = {14, 15, 16, 17, 261, 262}
 local targetingCommand = "zyke_lib_interest_point_targeting"
 local backCommand = "zyke_lib_interest_point_back"
+local interactCommand = "zyke_lib_interact"
 -- Take cover shares the back key's default, Q
 local coverControl = 44
 
@@ -970,6 +973,7 @@ local function clearSet(resourceName, id)
 end
 
 -- Replaces the calling resource's set; call again whenever a point is added, removed or changes state
+-- For anything a player uses, declare it with Z.interact instead, it draws these points and serves the other systems
 ---@param id string @ Set identifier within the calling resource
 ---@param points InterestPoint[]
 ---@param options? InterestPointOptions
@@ -1007,7 +1011,7 @@ Functions.setInterestPoints = function(id, points, options)
                 entity = entity,
                 offset = type(point.offset) == "vector3" and point.offset or nil,
                 coords = coords,
-                key = point.key,
+                key = point.key or (options.interact == true and "+" .. interactCommand) or nil,
                 label = single and single.label or point.label,
                 submenu = single and single.submenu or nil,
                 hint = type(hint) == "string" and hint ~= "" and hint or nil,
@@ -1038,6 +1042,7 @@ Functions.setInterestPoints = function(id, points, options)
         points = normalized,
         aim = options.aim == true,
         aimRadius = tonumber(options.aimRadius) or defaultAimRadius,
+        interact = options.aim == true and options.interact == true,
         rooms = roomCheckEnabled and options.ignoreRooms ~= true,
         -- Kept so the stickiness carries over the refresh
         aimed = previous and previous.aimed,
@@ -1079,13 +1084,13 @@ Functions.getAimedInterestPoint = function(id)
     return set.aimed, getSelectedOption(resourceName, id, set.aimed)
 end
 
--- For the key press on an aim set: an option with a submenu opens it within zyke_lib. Only an option that does
--- something itself, or a point without options, is handed back to run
----@param id string @ Set identifier within the calling resource
+-- An option with a submenu opens it within zyke_lib. Only an option that does something itself, or a point
+-- without options, is handed back to run
+---@param resourceName string
+---@param id string
 ---@return string? pointId @ Nil when nothing is aimed at or the press moved between menus
 ---@return string? optionId @ Selected option of the aimed point when it has options
-Functions.useAimedInterestPoint = function(id)
-    local resourceName = GetInvokingResource() or ResName
+local function useAimedPoint(resourceName, id)
     local resourceSets = sets[resourceName]
     local set = resourceSets and resourceSets[id]
     if (not set or not set.aimed) then return nil, nil end
@@ -1100,6 +1105,14 @@ Functions.useAimedInterestPoint = function(id)
     changeMenu(visual, point, selected)
 
     return nil, nil
+end
+
+-- For the key press on an aim set
+---@param id string @ Set identifier within the calling resource
+---@return string? pointId @ Nil when nothing is aimed at or the press moved between menus
+---@return string? optionId @ Selected option of the aimed point when it has options
+Functions.useAimedInterestPoint = function(id)
+    return useAimedPoint(GetInvokingResource() or ResName, id)
 end
 
 -- The selection holds while the marker is expanded and starts over at the first option once it collapses
@@ -1119,6 +1132,22 @@ Functions.registerKey(backCommand, LibConfig.interestPointBackKey or "Q", "Go ba
             local visual = set.aimed and visuals[("%s:%s:%s"):format(resourceName, id, set.aimed)]
 
             if (visual and visual.active and visual.menu and visual.point) then return changeMenu(visual, visual.point, nil) end
+        end
+    end
+end)
+
+-- One key for every set that asked for it, so a resource needs no key of its own to act on its points
+Functions.registerKey(interactCommand, LibConfig.interactKey or "E", "Interact with an interaction point", function()
+    if (IsPauseMenuActive()) then return end
+
+    for resourceName, resourceSets in pairs(sets) do
+        for id, set in pairs(resourceSets) do
+            if (set.interact and set.aimed) then
+                local pointId, optionId = useAimedPoint(resourceName, id)
+                if (pointId) then TriggerEvent("zyke_lib:InterestPointUsed", resourceName, id, pointId, optionId) end
+
+                return
+            end
         end
     end
 end)

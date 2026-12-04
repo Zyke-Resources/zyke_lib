@@ -1,0 +1,1298 @@
+-- One declaration per interaction, shown through the server's interaction system. A new system is a backend here,
+-- with sync when it needs points in the world, or add and remove when it takes whole entities. canInteract must not yield
+Functions.interact = {}
+
+---@class InteractionContext
+---@field id string @ Interaction the option belongs to
+---@field option string @ Option id
+---@field spot string @ Spot id, "main" for an interaction with a single spot
+---@field entity? integer
+---@field coords vector3 @ World position of the spot
+---@field distance number @ Metres from the player to the spot
+---@field data? any @ The spot's data, or the interaction's
+
+---@class InteractionOption
+---@field id string @ Unique within the interaction, submenus included
+---@field label string
+---@field icon? string @ Font Awesome classes, for systems that show icons
+---@field hint? string @ Smaller line under the label, for systems that show one
+---@field canInteract? fun(ctx: InteractionContext): boolean? @ Hidden while it returns false
+---@field onSelect? fun(ctx: InteractionContext): boolean? @ May yield. Returning false says the action was refused, which shakes the point where a system can
+---@field options? InteractionOption[] @ Opens as a submenu, listed with its parent's label where a system has no menus
+---@field extras? table<string, table> @ Raw option fields by system: "ox_target", "qb-target" or "sleepless_interact"
+
+---@class InteractionSpot
+---@field id? string @ Stable within the interaction, defaults to its index
+---@field offset? vector3 @ Entity-local metres, from the bone when one is given
+---@field bone? string | integer @ Bone name or index
+---@field coords? vector3 @ World position, taken as is
+---@field reach? number @ Metres the player can use it from
+---@field flat? boolean @ Reach ignores height
+---@field showDistance? number @ Metres it is marked from
+---@field options? string[] @ Ids of the top-level options offered here, all of them when omitted
+---@field data? any
+
+---@class InteractionZone
+---@field size? vector3 @ Box around the coords, a sphere when omitted
+---@field rotation? number
+---@field radius? number
+---@field debug? boolean
+
+---@class InteractionDetails : InteractionSpot
+---@field entity? integer @ One entity
+---@field scope? "vehicle" | "ped" | "player" | "object" | "model" @ Every entity of a kind, in place of one entity or coords
+---@field models? (string | integer)[] @ For the model scope
+---@field entities? fun(): integer[] @ The scope's entities when the resource knows them, saves reading the game's pools
+---@field attached? fun(entity: integer): integer[]? @ Objects fixed to an entity that cover its spots, so a target menu opens on them too
+---@field spots? InteractionSpot[] | fun(entity?: integer): InteractionSpot[]? @ Several spots, or the spots an entity has right now
+---@field zone? InteractionZone @ Area a target menu opens on for an interaction at coords
+---@field targetDistance? number @ Metres a target menu lists the options from, defaults to the reach
+---@field enabled? fun(): boolean @ Nothing of the interaction is offered while it returns false, checked before anything else is read
+---@field ignoreRooms? boolean @ Marked from other rooms too
+---@field priority? number @ Higher lists its options first where spots share a point
+---@field options InteractionOption[]
+
+---@class InteractionSettings
+---@field style? "auto" | "point" | "target" @ auto follows the server's interaction system, point and target hold this resource to one kind
+---@field canOffer? fun(): boolean @ No interaction of the resource is offered while it returns false
+---@field refreshMs? integer
+---@field idleMs? integer @ Refresh rate while nothing is near
+---@field showDistance? number
+---@field mergeDistance? number @ Spots closer together than this share one point
+---@field keepWhileSelecting? boolean @ Points stay marked while an onSelect runs
+
+---@class InteractionNode : InteractionOption
+---@field name string @ Unique across resources
+---@field root string @ Id of its top-level option
+---@field parent? InteractionNode
+---@field options? InteractionNode[]
+
+---@class InteractionRegistration : InteractionDetails
+---@field id string
+---@field sequence integer
+---@field reach number
+---@field nodes InteractionNode[]
+---@field byName table<string, InteractionNode>
+---@field modelLookup? table<integer, true>
+---@field scanned? integer[]
+---@field scannedAt? integer
+
+---@class ResolvedSpot
+---@field id string
+---@field entity? integer
+---@field coords vector3
+---@field reach number
+---@field flat? boolean
+---@field showDistance? number
+---@field allowed? table<string, true>
+---@field data? any
+
+---@class InteractionBranch
+---@field node InteractionNode
+---@field options? InteractionBranch[]
+
+---@class InteractionEntry
+---@field registration InteractionRegistration
+---@field spot ResolvedSpot
+---@field branches InteractionBranch[]
+
+---@class InteractionPoint
+---@field key string @ Stable between refreshes
+---@field entity? integer
+---@field coords vector3
+---@field reach number
+---@field flat? boolean
+---@field showDistance? number
+---@field ignoreRooms? boolean
+---@field inReach boolean
+---@field entries InteractionEntry[]
+
+---@class InteractionBackend
+---@field sync? fun(points: InteractionPoint[]) @ Fed the points near the player on every refresh
+---@field add? fun(registration: InteractionRegistration) @ Fed each interaction once, in place of sync
+---@field remove? fun(registration: InteractionRegistration)
+---@field tick? fun() @ Runs on the idle interval for a backend without sync
+---@field clear fun()
+---@field shake? fun(key: string)
+
+---@type table<string, InteractionRegistration>
+local registrations = {}
+local sequence = 0
+
+---@type InteractionSettings
+local settings = {
+    style = "auto",
+    refreshMs = 300,
+    idleMs = 1000,
+    showDistance = tonumber(LibConfig.interestPointShowDistance) or 10.0,
+    mergeDistance = 0.3,
+}
+
+local zeroOffset = vector3(0.0, 0.0, 0.0)
+local defaultReach = 2.0
+-- Metres past the show distance a scope's entities are read from
+local scanPadding = 12.0
+local scanMs = 1000
+local spotCacheMs = 200
+local pools = {vehicle = {"CVehicle"}, ped = {"CPed"}, object = {"CObject"}, model = {"CObject", "CVehicle", "CPed"}}
+
+---@type table<string, InteractionBackend>
+local backends = {}
+---@type InteractionBackend?
+local backend
+---@type string?
+local backendName
+---@type InteractionPoint[]
+local points = {}
+local running = false
+-- An onSelect is running
+local selecting = false
+
+---@param regId string
+---@param options InteractionOption[]
+---@param byName table<string, InteractionNode>
+---@param parent? InteractionNode
+---@return InteractionNode[] nodes
+local function createNodes(regId, options, byName, parent)
+    local nodes = {}
+
+    for i = 1, #options do
+        local option = options[i]
+        local name = ("%s:%s:%s"):format(ResName, regId, option.id)
+        if (byName[name]) then error(("[zyke_lib] Z.interact.add: option id '%s' is used twice in '%s'"):format(option.id, regId), 3) end
+
+        local node = {
+            id = option.id,
+            name = name,
+            root = parent and parent.root or option.id,
+            parent = parent,
+            label = option.label,
+            icon = option.icon,
+            hint = option.hint,
+            canInteract = option.canInteract,
+            onSelect = option.onSelect,
+            extras = option.extras,
+        }
+
+        byName[name] = node
+        nodes[#nodes + 1] = node
+
+        if (option.options) then node.options = createNodes(regId, option.options, byName, node) end
+    end
+
+    return nodes
+end
+
+---@param registration InteractionRegistration
+---@param raw InteractionSpot
+---@param entity? integer
+---@param index integer
+---@return ResolvedSpot? spot
+local function resolveSpot(registration, raw, entity, index)
+    local coords = raw.coords
+
+    if (not coords and entity) then
+        local offset = raw.offset or zeroOffset
+        local boneIndex = -1
+
+        if (raw.bone) then boneIndex = type(raw.bone) == "number" and raw.bone or GetEntityBoneIndexByName(entity, raw.bone) end
+
+        coords = GetOffsetFromEntityInWorldCoords(entity, offset.x, offset.y, offset.z)
+
+        if (boneIndex ~= -1) then coords = coords - GetEntityCoords(entity) + GetWorldPositionOfEntityBone(entity, boneIndex) end
+    end
+
+    if (not coords) then return nil end
+
+    local allowed
+
+    if (raw.options) then
+        allowed = {}
+
+        for i = 1, #raw.options do
+            allowed[raw.options[i]] = true
+        end
+    end
+
+    local data = raw.data
+    if (data == nil) then data = registration.data end
+
+    return {
+        id = raw.id or (raw == registration and "main" or tostring(index)),
+        entity = entity,
+        coords = coords,
+        reach = raw.reach or registration.reach,
+        flat = raw.flat,
+        showDistance = raw.showDistance or registration.showDistance,
+        allowed = allowed,
+        data = data,
+    }
+end
+
+---@param registration InteractionRegistration
+---@param entity? integer
+---@return ResolvedSpot[] spots
+local function resolveSpots(registration, entity)
+    local raws = registration.spots
+    if (type(raws) == "function") then raws = raws(entity) end
+    if (not raws) then raws = registration.spots and {} or {registration} end
+
+    local spots = {}
+
+    for i = 1, #raws do
+        spots[#spots + 1] = resolveSpot(registration, raws[i], entity, i)
+    end
+
+    return spots
+end
+
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@param node? InteractionNode
+---@param pedCoords vector3
+---@return InteractionContext ctx
+local function createContext(registration, spot, node, pedCoords)
+    return {
+        id = registration.id,
+        option = node and node.id or "",
+        spot = spot.id,
+        entity = spot.entity,
+        coords = spot.coords,
+        distance = #(spot.coords - pedCoords),
+        data = spot.data,
+    }
+end
+
+-- An option in a submenu is only offered while every option that leads to it is
+---@param node InteractionNode
+---@param ctx InteractionContext
+---@return boolean available
+local function isAvailable(node, ctx)
+    local current = node
+
+    while (current) do
+        ctx.option = current.id
+
+        if (current.canInteract and not current.canInteract(ctx)) then return false end
+
+        current = current.parent
+    end
+
+    ctx.option = node.id
+
+    return true
+end
+
+---@param nodes InteractionNode[]
+---@param allowed? table<string, true> @ Only read for the top level
+---@param ctx? InteractionContext @ Every option is kept without one
+---@return InteractionBranch[] branches
+local function createBranches(nodes, allowed, ctx)
+    local branches = {}
+
+    for i = 1, #nodes do
+        local node = nodes[i]
+        local isOffered = not allowed or allowed[node.id] == true
+
+        if (isOffered and ctx) then
+            ctx.option = node.id
+            isOffered = not node.canInteract or node.canInteract(ctx) == true
+        end
+
+        if (isOffered) then
+            local children = node.options and createBranches(node.options, nil, ctx)
+
+            -- A menu with nothing left in it is not worth opening
+            if (not children or #children > 0) then branches[#branches + 1] = {node = node, options = children} end
+        end
+    end
+
+    return branches
+end
+
+---@param branches InteractionBranch[]
+---@param prefix? string
+---@param leaves? {node: InteractionNode, label: string}[]
+---@return {node: InteractionNode, label: string}[] leaves @ Every option that acts, labelled with the menus that lead to it
+local function flattenBranches(branches, prefix, leaves)
+    leaves = leaves or {}
+
+    for i = 1, #branches do
+        local branch = branches[i]
+        local label = prefix and ("%s: %s"):format(prefix, branch.node.label) or branch.node.label
+
+        if (branch.options) then
+            flattenBranches(branch.options, label, leaves)
+        else
+            leaves[#leaves + 1] = {node = branch.node, label = label}
+        end
+    end
+
+    return leaves
+end
+
+local refresh
+
+---@param key? string @ Point the option was selected on
+local function shakePoint(key)
+    if (key and backend and backend.shake) then backend.shake(key) end
+end
+
+-- The points are left as they are until the next refresh, so one that refuses can still shake
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@param node InteractionNode
+---@param key? string @ Point the option was selected on
+local function selectNode(registration, spot, node, key)
+    if (selecting or not node.onSelect) then return end
+    if (spot.entity and not DoesEntityExist(spot.entity)) then return end
+
+    local ctx = createContext(registration, spot, node, GetEntityCoords(PlayerPedId()))
+    if (not isAvailable(node, ctx)) then return shakePoint(key) end
+
+    selecting = true
+
+    -- The key and menu callbacks come from other resources and an onSelect yields through progress bars and callbacks
+    CreateThread(function()
+        -- A failing onSelect would otherwise leave every interaction of the resource hidden
+        local succeeded, result = xpcall(node.onSelect, debug.traceback, ctx)
+
+        selecting = false
+
+        if (not succeeded) then print(("^1[zyke_lib] Z.interact option '%s' failed: %s^7"):format(node.name, result)) end
+        if (succeeded and result == false) then shakePoint(key) end
+
+        refresh()
+    end)
+end
+
+---@param key string
+---@param name? string @ Option name, the point's first option when omitted
+local function selectPoint(key, name)
+    for i = 1, #points do
+        local point = points[i]
+
+        if (point.key == key) then
+            for j = 1, #point.entries do
+                local entry = point.entries[j]
+                local node = name and entry.registration.byName[name]
+
+                if (not name) then
+                    local leaves = flattenBranches(entry.branches)
+
+                    node = leaves[1] and leaves[1].node
+                end
+
+                if (node) then return selectNode(entry.registration, entry.spot, node, key) end
+            end
+        end
+    end
+end
+
+---@param registration InteractionRegistration
+---@param pedCoords vector3
+---@return (integer | false)[] entities @ False stands for an interaction without an entity
+local function getCandidates(registration, pedCoords)
+    if (registration.entity) then return DoesEntityExist(registration.entity) and {registration.entity} or {} end
+    if (not registration.scope) then return {false} end
+    if (registration.entities) then return registration.entities() end
+
+    -- The pools are large and change slowly
+    local now = GetGameTimer()
+    if (registration.scanned and now - registration.scannedAt < scanMs) then return registration.scanned end
+
+    local radius = (registration.showDistance or settings.showDistance) + scanPadding
+    local ownPed = PlayerPedId()
+    local entities = {}
+
+    if (registration.scope == "player") then
+        local players = GetActivePlayers()
+
+        for i = 1, #players do
+            local ped = GetPlayerPed(players[i])
+
+            if (ped ~= ownPed and #(GetEntityCoords(ped) - pedCoords) <= radius) then entities[#entities + 1] = ped end
+        end
+    else
+        local models = registration.modelLookup
+        local names = pools[registration.scope]
+
+        for i = 1, #names do
+            local pool = GetGamePool(names[i])
+            local isPedPool = names[i] == "CPed"
+
+            for j = 1, #pool do
+                local entity = pool[j]
+
+                if (#(GetEntityCoords(entity) - pedCoords) <= radius and (not models or models[GetEntityModel(entity)]) and (not isPedPool or not IsPedAPlayer(entity))) then
+                    entities[#entities + 1] = entity
+                end
+            end
+        end
+    end
+
+    registration.scanned, registration.scannedAt = entities, now
+
+    return entities
+end
+
+-- ##### Target menus ##### --
+
+---@type table<string, {registration: InteractionRegistration, entity?: integer, at: integer, spots: ResolvedSpot[]}>
+local spotCache = {}
+
+-- A target menu asks every option on every frame it is open, so an entity's spots are kept for a moment
+---@param registration InteractionRegistration
+---@param entity? integer
+---@return ResolvedSpot[] spots
+local function getCachedSpots(registration, entity)
+    local key = ("%s:%s"):format(registration.id, entity or 0)
+    local cached = spotCache[key]
+    local now = GetGameTimer()
+
+    if (not cached or cached.registration ~= registration or now - cached.at > spotCacheMs) then
+        cached = {registration = registration, at = now, spots = resolveSpots(registration, entity)}
+        spotCache[key] = cached
+    end
+
+    return cached.spots
+end
+
+-- The spot in reach that offers the option, nearest to where the player looks
+---@param registration InteractionRegistration
+---@param node InteractionNode
+---@param entity? integer
+---@param hit? vector3 @ Where the target system's raycast landed
+---@return ResolvedSpot? spot
+---@return vector3 pedCoords
+local function findTargetSpot(registration, node, entity, hit)
+    local pedCoords = GetEntityCoords(PlayerPedId())
+    local spots = getCachedSpots(registration, entity)
+    local best, bestDistance
+
+    for i = 1, #spots do
+        local spot = spots[i]
+        local distance = spot.flat and #(spot.coords.xy - pedCoords.xy) or #(spot.coords - pedCoords)
+
+        if (distance <= spot.reach and (not spot.allowed or spot.allowed[node.root])) then
+            local aimDistance = #(spot.coords - (hit or pedCoords))
+
+            if (not bestDistance or aimDistance < bestDistance) then best, bestDistance = spot, aimDistance end
+        end
+    end
+
+    return best, pedCoords
+end
+
+---@type table<string, table<integer, integer>> @ [interaction id][attached object] = the entity it is fixed to
+local attachedParents = {}
+
+---@param registration InteractionRegistration
+---@param passed? integer @ Entity the target system hit
+---@return integer? entity
+local function getTargetEntity(registration, passed)
+    local parents = attachedParents[registration.id]
+    if (parents and passed and parents[passed]) then return parents[passed] end
+    if (registration.entity) then return registration.entity end
+    if (not registration.scope) then return nil end
+
+    return type(passed) == "number" and passed ~= 0 and passed or nil
+end
+
+---@param registration InteractionRegistration
+---@param node InteractionNode
+---@return fun(entity?: integer, distance?: number, coords?: vector3 | table): boolean canInteract
+local function createTargetCheck(registration, node)
+    return function(entity, distance, coords)
+        if (settings.canOffer and not settings.canOffer()) then return false end
+        if (registration.enabled and not registration.enabled()) then return false end
+
+        local spot, pedCoords = findTargetSpot(registration, node, getTargetEntity(registration, entity), type(coords) == "vector3" and coords or nil)
+        if (not spot) then return false end
+
+        return isAvailable(node, createContext(registration, spot, node, pedCoords))
+    end
+end
+
+---@param registration InteractionRegistration
+---@param node InteractionNode
+---@return fun(data?: integer | {entity?: integer, coords?: vector3}) onSelect
+local function createTargetSelect(registration, node)
+    return function(data)
+        local isTable = type(data) == "table"
+        local entity = getTargetEntity(registration, isTable and data.entity or data)
+        local spot = findTargetSpot(registration, node, entity, isTable and type(data.coords) == "vector3" and data.coords or nil)
+
+        if (spot) then selectNode(registration, spot, node) end
+    end
+end
+
+---@param target table
+---@param extras? table
+---@return table target
+local function applyExtras(target, extras)
+    if (not extras) then return target end
+
+    for key, value in pairs(extras) do
+        target[key] = value
+    end
+
+    return target
+end
+
+---@param registration InteractionRegistration
+---@param nodes InteractionNode[]
+---@param distance number
+---@param options? table[]
+---@return table[] options @ ox_target options, submenus as its own menus
+local function createOxOptions(registration, nodes, distance, options)
+    options = options or {}
+
+    for i = 1, #nodes do
+        local node = nodes[i]
+
+        options[#options + 1] = applyExtras({
+            name = node.name,
+            label = node.label,
+            icon = node.icon,
+            distance = distance,
+            menuName = node.parent and node.parent.name or nil,
+            openMenu = node.options and node.name or nil,
+            canInteract = createTargetCheck(registration, node),
+            onSelect = not node.options and createTargetSelect(registration, node) or nil,
+        }, node.extras and node.extras["ox_target"])
+
+        if (node.options) then createOxOptions(registration, node.options, distance, options) end
+    end
+
+    return options
+end
+
+-- qb-target has no menus and keeps one option per label, so options sharing a label become one that runs whichever applies
+---@param registration InteractionRegistration
+---@return table[] options
+---@return string[] labels
+local function createQbOptions(registration)
+    local leaves = flattenBranches(createBranches(registration.nodes))
+    local options, labels, byLabel = {}, {}, {}
+
+    for i = 1, #leaves do
+        local leaf = leaves[i]
+        local group = byLabel[leaf.label]
+
+        if (not group) then
+            group = {}
+            byLabel[leaf.label] = group
+            labels[#labels + 1] = leaf.label
+
+            ---@param entity? integer
+            ---@param distance? number
+            ---@return integer? index
+            local function findApplying(entity, distance)
+                for j = 1, #group do
+                    if (group[j].check(entity, distance)) then return j end
+                end
+            end
+
+            options[#options + 1] = applyExtras({
+                label = leaf.label,
+                icon = leaf.node.icon,
+                ---@param entity? integer
+                ---@param distance? number
+                ---@return boolean available
+                canInteract = function(entity, distance)
+                    return findApplying(entity, distance) ~= nil
+                end,
+                ---@param entity? integer
+                action = function(entity)
+                    local index = findApplying(entity)
+                    if (index) then group[index].select(entity) end
+                end,
+            }, leaf.node.extras and leaf.node.extras["qb-target"])
+        end
+
+        group[#group + 1] = {check = createTargetCheck(registration, leaf.node), select = createTargetSelect(registration, leaf.node)}
+    end
+
+    return options, labels
+end
+
+---@type table<string, {system: string, kind: string, names: string[], options: table, entity?: integer, zone?: string | integer, models?: (string | integer)[]}>
+local targets = {}
+
+local oxGlobals = {vehicle = "GlobalVehicle", ped = "GlobalPed", player = "GlobalPlayer", object = "GlobalObject"}
+
+---@param registration InteractionRegistration
+local function addOxTarget(registration)
+    local distance = registration.targetDistance or registration.reach
+    local options = createOxOptions(registration, registration.nodes, distance)
+    local target = {system = "OX", names = {}, options = options}
+
+    for i = 1, #options do
+        target.names[i] = options[i].name
+    end
+
+    if (registration.entity) then
+        if (not DoesEntityExist(registration.entity)) then return end
+
+        target.kind, target.entity = "entity", registration.entity
+
+        exports["ox_target"]:addLocalEntity(registration.entity, options)
+    elseif (registration.scope == "model") then
+        target.kind, target.models = "model", registration.models
+
+        exports["ox_target"]:addModel(registration.models, options)
+    elseif (registration.scope) then
+        target.kind = oxGlobals[registration.scope]
+
+        exports["ox_target"]["add" .. target.kind](nil, options)
+    else
+        local zone = registration.zone or {}
+        local coords = registration.coords
+        if (not coords) then return end
+
+        target.kind = "zone"
+
+        if (zone.size) then
+            target.zone = exports["ox_target"]:addBoxZone({coords = coords, size = zone.size, rotation = zone.rotation or 0.0, debug = zone.debug, options = options})
+        else
+            target.zone = exports["ox_target"]:addSphereZone({coords = coords, radius = zone.radius or 0.75, debug = zone.debug, options = options})
+        end
+    end
+
+    targets[registration.id] = target
+end
+
+---@param registration InteractionRegistration
+local function addQbTarget(registration)
+    local options, labels = createQbOptions(registration)
+    local parameters = {options = options, distance = registration.targetDistance or registration.reach}
+    local target = {system = "QB", names = labels, options = parameters}
+
+    if (registration.entity) then
+        if (not DoesEntityExist(registration.entity)) then return end
+
+        target.kind, target.entity = "entity", registration.entity
+
+        exports["qb-target"]:AddTargetEntity(registration.entity, parameters)
+    elseif (registration.scope == "model") then
+        target.kind, target.models = "model", registration.models
+
+        exports["qb-target"]:AddTargetModel(registration.models, parameters)
+    elseif (registration.scope) then
+        target.kind = oxGlobals[registration.scope]
+
+        exports["qb-target"]["Add" .. target.kind](nil, parameters)
+    else
+        local zone = registration.zone or {}
+        local coords = registration.coords
+        if (not coords) then return end
+
+        local name = ("%s:%s"):format(ResName, registration.id)
+
+        target.kind, target.zone = "zone", name
+
+        if (zone.size) then
+            exports["qb-target"]:AddBoxZone(name, coords, zone.size.y, zone.size.x, {
+                name = name,
+                heading = zone.rotation or 0.0,
+                minZ = coords.z - zone.size.z / 2,
+                maxZ = coords.z + zone.size.z / 2,
+                debugPoly = zone.debug,
+            }, parameters)
+        else
+            exports["qb-target"]:AddCircleZone(name, coords, zone.radius or 0.75, {name = name, useZ = true, debugPoly = zone.debug}, parameters)
+        end
+    end
+
+    targets[registration.id] = target
+end
+
+---@param id string
+local function removeTarget(id)
+    local target = targets[id]
+    if (not target) then return end
+
+    targets[id] = nil
+
+    for attached in pairs(attachedParents[id] or {}) do
+        if (target.system == "OX") then
+            exports["ox_target"]:removeLocalEntity(attached, target.names)
+        else
+            exports["qb-target"]:RemoveTargetEntity(attached, target.names)
+        end
+    end
+
+    attachedParents[id] = nil
+
+    if (target.system == "OX") then
+        if (target.kind == "entity") then return exports["ox_target"]:removeLocalEntity(target.entity, target.names) end
+        if (target.kind == "model") then return exports["ox_target"]:removeModel(target.models, target.names) end
+        if (target.kind == "zone") then return exports["ox_target"]:removeZone(target.zone) end
+
+        return exports["ox_target"]["remove" .. target.kind](nil, target.names)
+    end
+
+    if (target.kind == "entity") then return exports["qb-target"]:RemoveTargetEntity(target.entity, target.names) end
+    if (target.kind == "model") then return exports["qb-target"]:RemoveTargetModel(target.models, target.names) end
+    if (target.kind == "zone") then return exports["qb-target"]:RemoveZone(target.zone) end
+
+    exports["qb-target"]["Remove" .. target.kind](nil, target.names)
+end
+
+-- Objects come and go with their entity, so the ones near the player are read again on an interval
+local function syncAttachedTargets()
+    local pedCoords = GetEntityCoords(PlayerPedId())
+
+    for id, target in pairs(targets) do
+        local registration = registrations[id]
+
+        if (registration and registration.attached) then
+            local wanted = {}
+            local entities = getCandidates(registration, pedCoords)
+
+            for i = 1, #entities do
+                local entity = entities[i]
+                local objects = entity and DoesEntityExist(entity) and registration.attached(entity) or {}
+
+                for j = 1, #objects do
+                    if (DoesEntityExist(objects[j])) then wanted[objects[j]] = entity end
+                end
+            end
+
+            local parents = attachedParents[id] or {}
+            attachedParents[id] = parents
+
+            for attached in pairs(parents) do
+                if (not wanted[attached]) then
+                    parents[attached] = nil
+
+                    if (target.system == "OX") then
+                        exports["ox_target"]:removeLocalEntity(attached, target.names)
+                    else
+                        exports["qb-target"]:RemoveTargetEntity(attached, target.names)
+                    end
+                end
+            end
+
+            for attached, entity in pairs(wanted) do
+                if (not parents[attached]) then
+                    if (target.system == "OX") then
+                        exports["ox_target"]:addLocalEntity(attached, target.options)
+                    else
+                        exports["qb-target"]:AddTargetEntity(attached, target.options)
+                    end
+                end
+
+                parents[attached] = entity
+            end
+        end
+    end
+end
+
+backends.target = {
+    tick = syncAttachedTargets,
+    ---@param registration InteractionRegistration
+    add = function(registration)
+        removeTarget(registration.id)
+
+        if (Target == "QB") then return addQbTarget(registration) end
+
+        addOxTarget(registration)
+    end,
+    ---@param registration InteractionRegistration
+    remove = function(registration)
+        removeTarget(registration.id)
+    end,
+    clear = function()
+        for id in pairs(targets) do
+            removeTarget(id)
+        end
+    end,
+}
+
+-- ##### Points near the player ##### --
+
+---@param collected InteractionPoint[]
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@param pedCoords vector3
+local function collectSpot(collected, registration, spot, pedCoords)
+    local distance = #(spot.coords - pedCoords)
+    if (distance > math.max(spot.showDistance or settings.showDistance, spot.reach)) then return end
+
+    local inReach = (spot.flat and #(spot.coords.xy - pedCoords.xy) or distance) <= spot.reach
+    local point
+
+    for i = 1, #collected do
+        if (#(collected[i].coords - spot.coords) <= settings.mergeDistance) then
+            point = collected[i]
+
+            break
+        end
+    end
+
+    if (not point) then
+        point = {
+            key = ("%s:%s:%s"):format(registration.id, spot.entity or 0, spot.id),
+            entity = spot.entity,
+            coords = spot.coords,
+            reach = spot.reach,
+            flat = spot.flat,
+            showDistance = spot.showDistance,
+            ignoreRooms = registration.ignoreRooms,
+            inReach = false,
+            entries = {},
+        }
+        collected[#collected + 1] = point
+    end
+
+    -- Out of reach every option is kept unchecked, the point is then only marked
+    local branches = createBranches(registration.nodes, spot.allowed, inReach and createContext(registration, spot, nil, pedCoords) or nil)
+
+    if (inReach and not point.inReach) then point.inReach, point.entries = true, {} end
+    if (inReach ~= point.inReach or #branches == 0) then return end
+
+    local priority = registration.priority or 0
+    local index = #point.entries + 1
+
+    for i = 1, #point.entries do
+        if ((point.entries[i].registration.priority or 0) < priority) then
+            index = i
+
+            break
+        end
+    end
+
+    table.insert(point.entries, index, {registration = registration, spot = spot, branches = branches})
+end
+
+---@return InteractionPoint[] collected @ A point in reach with nothing to offer is left out
+local function collectPoints()
+    local pedCoords = GetEntityCoords(PlayerPedId())
+    local ordered = {}
+
+    for _, registration in pairs(registrations) do
+        ordered[#ordered + 1] = registration
+    end
+
+    table.sort(ordered, function(a, b) return a.sequence < b.sequence end)
+
+    local collected = {}
+
+    for i = 1, #ordered do
+        local registration = ordered[i]
+        local entities = (not registration.enabled or registration.enabled()) and getCandidates(registration, pedCoords) or {}
+
+        -- A resource's own list can name an entity twice, such as a vehicle on two lines
+        local listed = {}
+
+        for j = 1, #entities do
+            local entity = entities[j] or nil
+
+            if (not listed[entity or 0] and (not entity or DoesEntityExist(entity))) then
+                listed[entity or 0] = true
+
+                local spots = resolveSpots(registration, entity)
+
+                for k = 1, #spots do
+                    collectSpot(collected, registration, spots[k], pedCoords)
+                end
+            end
+        end
+    end
+
+    local shown = {}
+
+    for i = 1, #collected do
+        if (#collected[i].entries > 0) then shown[#shown + 1] = collected[i] end
+    end
+
+    return shown
+end
+
+-- ##### zyke_lib interaction points ##### --
+
+local pointSets = {rooms = "zyke_interact", open = "zyke_interact_open"}
+local shownSets = {}
+
+---@param branches InteractionBranch[]
+---@param rows table[]
+---@return table[] rows
+local function createPointRows(branches, rows)
+    for i = 1, #branches do
+        local branch = branches[i]
+
+        rows[#rows + 1] = {
+            id = branch.node.name,
+            label = branch.node.label,
+            hint = branch.node.hint,
+            options = branch.options and createPointRows(branch.options, {}) or nil,
+        }
+    end
+
+    return rows
+end
+
+backends.points = {
+    ---@param shown InteractionPoint[]
+    sync = function(shown)
+        local markers = {rooms = {}, open = {}}
+
+        for i = 1, #shown do
+            local point = shown[i]
+            local marker = {id = point.key, entity = point.entity, coords = point.coords}
+
+            if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
+
+            if (point.inReach) then
+                marker.options = {}
+
+                for j = 1, #point.entries do
+                    createPointRows(point.entries[j].branches, marker.options)
+                end
+
+                -- Aim is judged more often than the points refresh, a flat reach is only known here
+                if (not point.flat) then marker.reach = point.reach end
+            else
+                -- A plain ring that can not be aimed at
+                marker.reach = 0.0
+            end
+
+            local set = point.ignoreRooms and markers.open or markers.rooms
+            set[#set + 1] = marker
+        end
+
+        for kind, id in pairs(pointSets) do
+            -- Each call is an export into zyke_lib, so an empty set is only cleared once
+            if (#markers[kind] > 0) then
+                Functions.setInterestPoints(id, markers[kind], {aim = true, interact = true, ignoreRooms = kind == "open"})
+
+                shownSets[kind] = true
+            elseif (shownSets[kind]) then
+                Functions.clearInterestPoints(id)
+
+                shownSets[kind] = nil
+            end
+        end
+    end,
+    clear = function()
+        for kind, id in pairs(pointSets) do
+            if (shownSets[kind]) then Functions.clearInterestPoints(id) end
+
+            shownSets[kind] = nil
+        end
+    end,
+    ---@param key string
+    shake = function(key)
+        Functions.shakeInterestPoint(pointSets.rooms, key)
+        Functions.shakeInterestPoint(pointSets.open, key)
+    end,
+}
+
+---@param resourceName string
+---@param setId string
+---@param pointId string
+---@param optionName? string
+AddEventHandler("zyke_lib:InterestPointUsed", function(resourceName, setId, pointId, optionName)
+    if (resourceName ~= ResName or backendName ~= "points") then return end
+    if (setId ~= pointSets.rooms and setId ~= pointSets.open) then return end
+
+    selectPoint(pointId, optionName)
+end)
+
+-- ##### sleepless_interact ##### --
+
+---@type table<string, {signature: string, names: string[], netId?: integer, entity?: integer, coordsId?: string}>
+local sleeplessPoints = {}
+
+---@param key string
+local function removeSleeplessPoint(key)
+    local applied = sleeplessPoints[key]
+    if (not applied) then return end
+
+    sleeplessPoints[key] = nil
+
+    if (applied.netId) then return exports["sleepless_interact"]:removeEntity(applied.netId, applied.names) end
+    if (applied.entity) then return exports["sleepless_interact"]:removeLocalEntity(applied.entity, applied.names) end
+
+    exports["sleepless_interact"]:removeCoords(applied.coordsId, applied.names)
+end
+
+---@param point InteractionPoint
+local function addSleeplessPoint(point)
+    local offset
+
+    if (point.entity) then
+        -- Centimetres, so a point on a bone is not added again for every twitch
+        local exact = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z)
+
+        offset = vector3(math.floor(exact.x * 100 + 0.5) / 100, math.floor(exact.y * 100 + 0.5) / 100, math.floor(exact.z * 100 + 0.5) / 100)
+    end
+
+    local options, names, parts = {}, {}, {tostring(offset or point.coords), tostring(point.reach)}
+
+    for i = 1, #point.entries do
+        local leaves = flattenBranches(point.entries[i].branches)
+
+        for j = 1, #leaves do
+            local node = leaves[j].node
+
+            names[#names + 1] = node.name
+            parts[#parts + 1] = ("%s\0%s"):format(node.name, leaves[j].label)
+            options[#options + 1] = applyExtras({
+                name = node.name,
+                label = leaves[j].label,
+                icon = node.icon,
+                distance = point.reach,
+                -- Left to each option's canInteract, as with every other system
+                allowInVehicle = true,
+                -- Entity-local metres there, despite its name
+                offsetAbsolute = offset,
+                onSelect = function()
+                    selectPoint(point.key, node.name)
+                end,
+            }, node.extras and node.extras["sleepless_interact"])
+        end
+    end
+
+    local signature = table.concat(parts, "\1")
+    local applied = sleeplessPoints[point.key]
+    if (applied and applied.signature == signature) then return end
+
+    removeSleeplessPoint(point.key)
+
+    applied = {signature = signature, names = names}
+
+    if (not point.entity) then
+        applied.coordsId = exports["sleepless_interact"]:addCoords(point.coords, options)
+    elseif (NetworkGetEntityIsNetworked(point.entity)) then
+        -- It only reads an offset on a networked entity from the options added by network id
+        applied.netId = NetworkGetNetworkIdFromEntity(point.entity)
+
+        exports["sleepless_interact"]:addEntity(applied.netId, options)
+    else
+        applied.entity = point.entity
+
+        exports["sleepless_interact"]:addLocalEntity(point.entity, options)
+    end
+
+    sleeplessPoints[point.key] = applied
+end
+
+backends.sleepless_interact = {
+    ---@param shown InteractionPoint[]
+    sync = function(shown)
+        local seen = {}
+
+        for i = 1, #shown do
+            seen[shown[i].key] = true
+
+            addSleeplessPoint(shown[i])
+        end
+
+        for key in pairs(sleeplessPoints) do
+            if (not seen[key]) then removeSleeplessPoint(key) end
+        end
+    end,
+    clear = function()
+        for key in pairs(sleeplessPoints) do
+            removeSleeplessPoint(key)
+        end
+    end,
+}
+
+-- ##### Selecting the system ##### --
+
+---@return "points" | "target" | "sleepless_interact" system
+local function getSystem()
+    local style = settings.style
+
+    if (Target and (style == "target" or (style ~= "point" and InteractionSystem == "TARGET"))) then return "target" end
+    if (InteractionSystem == "SLEEPLESS") then return "sleepless_interact" end
+
+    return "points"
+end
+
+-- The system can change while the resource runs: its resource starts or stops, or the style is set later
+local function selectBackend()
+    local name = getSystem()
+    if (name == backendName) then return end
+
+    if (backend) then backend.clear() end
+
+    points = {}
+    backend, backendName = backends[name], name
+
+    if (not backend.add) then return end
+
+    for _, registration in pairs(registrations) do
+        backend.add(registration)
+    end
+end
+
+---@return boolean nearby @ A point is close enough to keep refreshing at the full rate
+function refresh()
+    if (not HasLoaderFinished) then return false end
+
+    selectBackend()
+
+    if (not backend) then return false end
+
+    if (not backend.sync) then
+        if (backend.tick) then backend.tick() end
+
+        return false
+    end
+
+    local isOffered = not selecting or settings.keepWhileSelecting == true
+    if (isOffered and settings.canOffer) then isOffered = settings.canOffer() == true end
+
+    points = isOffered and collectPoints() or {}
+
+    backend.sync(points)
+
+    return #points > 0
+end
+
+local function startRefreshing()
+    if (running) then return end
+
+    running = true
+
+    CreateThread(function()
+        while (not HasLoaderFinished) do
+            Wait(50)
+        end
+
+        while (running) do
+            -- canInteract and spots come from the resource, one that fails must not end every interaction it has
+            local succeeded, nearby = xpcall(refresh, debug.traceback)
+
+            if (not succeeded) then print(("^1[zyke_lib] Z.interact refresh failed: %s^7"):format(nearby)) end
+
+            Wait(succeeded and nearby and settings.refreshMs or settings.idleMs)
+        end
+    end)
+end
+
+-- ##### Public ##### --
+
+-- Adds an interaction, or replaces the one with the same id. Call it again when a label changes, such as on a language change
+---@param id string @ Unique within the calling resource
+---@param details InteractionDetails
+---@return string id
+function Functions.interact.add(id, details)
+    if (type(id) ~= "string") then error(("[zyke_lib] Z.interact.add expected an id string, got %s"):format(type(id)), 2) end
+    if (type(details) ~= "table" or type(details.options) ~= "table") then error(("[zyke_lib] Z.interact.add: '%s' has no options"):format(id), 2) end
+    if (not details.entity and not details.coords and not details.scope) then error(("[zyke_lib] Z.interact.add: '%s' needs an entity, coords or a scope"):format(id), 2) end
+    if (details.scope == "model" and type(details.models) ~= "table") then error(("[zyke_lib] Z.interact.add: '%s' has the model scope but no models"):format(id), 2) end
+
+    local previous = registrations[id]
+    if (previous and backend and backend.remove) then backend.remove(previous) end
+
+    sequence += 1
+
+    local registration = {}
+
+    for key, value in pairs(details) do
+        registration[key] = value
+    end
+
+    registration.id = id
+    registration.sequence = previous and previous.sequence or sequence
+    registration.reach = details.reach or defaultReach
+    registration.byName = {}
+    registration.nodes = createNodes(id, details.options, registration.byName)
+
+    if (details.models) then
+        registration.modelLookup = {}
+
+        for i = 1, #details.models do
+            local model = details.models[i]
+
+            registration.modelLookup[type(model) == "string" and joaat(model) or model] = true
+        end
+    end
+
+    registrations[id] = registration
+
+    if (backend and backend.add) then backend.add(registration) end
+
+    startRefreshing()
+
+    return id
+end
+
+---@param id string
+function Functions.interact.remove(id)
+    local registration = registrations[id]
+    if (not registration) then return end
+
+    registrations[id] = nil
+
+    if (backend and backend.remove) then backend.remove(registration) end
+end
+
+-- Removes every interaction the resource added
+function Functions.interact.clear()
+    registrations = {}
+    points = {}
+
+    if (backend) then backend.clear() end
+end
+
+-- Judges the points again now instead of on the next refresh, such as right after the state an option reads changed
+function Functions.interact.refresh()
+    if (running) then refresh() end
+end
+
+-- Settings for every interaction of the resource
+---@param changes InteractionSettings
+function Functions.interact.configure(changes)
+    for key, value in pairs(changes) do
+        settings[key] = value
+    end
+
+    if (running) then refresh() end
+end
+
+-- What the resource's interactions are shown through right now
+---@return "points" | "target" | "sleepless_interact" system
+function Functions.interact.getSystem()
+    return getSystem()
+end
+
+-- The points offered near the player right now, for a resource that draws or lists them itself. Empty in a target menu
+---@return {key: string, entity?: integer, coords: vector3, inReach: boolean, options: string[]}[] offered
+function Functions.interact.getPoints()
+    local offered = {}
+
+    for i = 1, #points do
+        local point = points[i]
+        local options = {}
+
+        for j = 1, #point.entries do
+            local branches = point.entries[j].branches
+
+            for k = 1, #branches do
+                options[#options + 1] = branches[k].node.id
+            end
+        end
+
+        offered[#offered + 1] = {key = point.key, entity = point.entity, coords = point.coords, inReach = point.inReach, options = options}
+    end
+
+    return offered
+end
+
+---@param resourceName string
+AddEventHandler("onResourceStop", function(resourceName)
+    if (resourceName ~= ResName) then return end
+
+    running = false
+
+    if (backend) then backend.clear() end
+end)
+
+return Functions.interact

@@ -11,7 +11,7 @@
 --   "<resource_name>"  - Use a specific resource (will wait for it to start)
 --   "none"             - Skip detection entirely, use your framework's built-in system
 --
--- NOTE: "none" is only valid for optional systems (gang, fuel, vehicleKeys, doorlock, death, banking, notification, phone, dispatch, time, status).
+-- NOTE: "none" is only valid for optional systems (interaction, gang, fuel, vehicleKeys, doorlock, death, banking, notification, phone, dispatch, time, status).
 -- Setting "none" means the library will fall back to your framework's default behavior.
 -- For example, gang = "none" will use QB's built-in gang system.
 
@@ -37,6 +37,13 @@ return {
     --- OPTIONAL SYSTEMS
     --- Set to "none" to skip and use your framework's defaults
     ---========================================---
+
+    -- Interaction system, which shows what players can interact with in the world (set to "none" to always use the
+    -- library's own interaction points)
+    -- "auto" uses sleepless_interact when it is started and the library's own interaction points otherwise
+    -- "target" lists every interaction in the target system above instead
+    -- Options: "auto", "none", "target", "sleepless_interact"
+    interaction = "auto",
 
     -- Gang system (set to "none" to use your framework's built-in gangs)
     -- Options: "auto", "none", "pug-gangs"
