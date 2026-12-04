@@ -1,0 +1,5 @@
+return {
+    ["ItemSold"] = "",
+    ["ReputationChanged"] = "",
+    ["WorkDone"] = "",
+}
