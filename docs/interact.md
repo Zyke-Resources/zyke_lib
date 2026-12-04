@@ -30,7 +30,7 @@ A resource can hold itself to one kind with `Z.interact.configure({style = ...})
 
 - `"auto"` (default): follows the server's choice.
 - `"point"`: never the target menu. Points are drawn by the library, or by `sleepless_interact` when the server uses it.
-- `"target"`: always the target menu, when a target system is running.
+- `"target"`: the target menu, when a target system is running. A server that runs `sleepless_interact` still gets its prompts, as it stands in for the target system there.
 
 The interact key is one key for every resource: `interactKey` in `config.lua` (default `E`). Players rebind it under FiveM's key bindings.
 

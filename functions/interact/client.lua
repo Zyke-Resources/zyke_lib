@@ -372,7 +372,8 @@ local function selectPoint(key, name)
     for i = 1, #points do
         local point = points[i]
 
-        if (point.key == key) then
+        -- Another system judges the distance its own way, so the reach is held here as well
+        if (point.key == key and point.inReach) then
             for j = 1, #point.entries do
                 local entry = point.entries[j]
                 local node = name and entry.registration.byName[name]
@@ -1005,6 +1006,8 @@ end)
 
 ---@type table<string, {signature: string, names: string[], netId?: integer, entity?: integer, coordsId?: string}>
 local sleeplessPoints = {}
+-- Metres of height a flat reach is given there, enough for a point at the player's feet or above their head
+local flatReachMargin = 1.5
 
 ---@param key string
 local function removeSleeplessPoint(key)
@@ -1044,7 +1047,8 @@ local function addSleeplessPoint(point)
                 name = node.name,
                 label = leaves[j].label,
                 icon = node.icon,
-                distance = point.reach,
+                -- It measures in three dimensions, a flat reach is then held by the lib alone
+                distance = point.flat and point.reach + flatReachMargin or point.reach,
                 -- Left to each option's canInteract, as with every other system
                 allowInVehicle = true,
                 -- Entity-local metres there, despite its name
@@ -1108,8 +1112,10 @@ backends.sleepless_interact = {
 local function getSystem()
     local style = settings.style
 
-    if (Target and (style == "target" or (style ~= "point" and InteractionSystem == "TARGET"))) then return "target" end
+    if (Target and style ~= "point" and InteractionSystem == "TARGET") then return "target" end
+    -- It also answers as a target system, but only places an option where it is told to through its own exports
     if (InteractionSystem == "SLEEPLESS") then return "sleepless_interact" end
+    if (Target and style == "target") then return "target" end
 
     return "points"
 end
