@@ -1,7 +1,7 @@
 fx_version "cerulean"
 game "gta5"
 lua54 "yes"
-version "2.13.5"
+version "2.14.0"
 
 shared_script "imports.lua"
 
