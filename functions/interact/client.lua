@@ -914,7 +914,7 @@ local function collectSpot(collected, registration, spot, pedCoords)
             opacity = spot.opacity,
             exactShowDistance = spot.exactShowDistance,
             rooms = spot.rooms,
-            always = spot.always,
+            always = false,
             ignoreRooms = registration.ignoreRooms,
             inReach = false,
             entries = {},
@@ -925,7 +925,7 @@ local function collectSpot(collected, registration, spot, pedCoords)
     -- Out of reach every option is kept unchecked, the point is then only marked
     local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), inReach)
 
-    if (inReach and not point.inReach) then point.inReach, point.entries = true, {} end
+    if (inReach and not point.inReach) then point.inReach, point.entries, point.always = true, {}, false end
     if (inReach ~= point.inReach or #branches == 0) then return end
 
     local priority = registration.priority or 0
@@ -938,6 +938,9 @@ local function collectSpot(collected, registration, spot, pedCoords)
             break
         end
     end
+
+    -- A spot with nothing to offer may head the point, so the one that offers something decides this
+    if (spot.always) then point.always = true end
 
     table.insert(point.entries, index, {registration = registration, spot = spot, branches = branches})
 end
