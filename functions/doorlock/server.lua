@@ -13,6 +13,7 @@ Functions.doorlock = {}
 ---@field jobs? string | string[] | SpecificJob | SpecificJob[]
 ---@field locked? boolean @ State a new door starts in, true when left out
 ---@field distance? number @ Metres from the door a player can use it
+---@field auto? boolean @ Opens by itself once unlocked, such as a garage or sliding door, in door locks that tell those apart
 ---@field pin? string @ Code for door locks that can't take a job from another resource, such as rcore_doorlock
 
 -- Add providers by checking DoorlockSystem inside each method and calling their API directly
@@ -78,6 +79,7 @@ local function ensureOxDoor(entry)
         groups = entry.jobs and getJobGrades(entry.jobs) or nil,
         state = entry.locked == false and 0 or 1,
         maxDistance = entry.distance or 2.0,
+        auto = entry.auto or nil,
     }
 
     local doors = {}
