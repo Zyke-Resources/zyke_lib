@@ -105,13 +105,13 @@ Settings for all of the resource's interactions. Call it before the first `add`.
 | `mergeDistance` | `0.3` | Spots closer together than this share one point |
 | `keepWhileSelecting` | `false` | Points stay marked while an `onSelect` runs |
 
-### `Z.interact.getSystem()`
+### `Z.interact.getSystem(style)`
 
-The system in use for this resource: `"points"`, `"target"` or `"sleepless_interact"`. Only needed when the resource shows something of its own that depends on it, such as a key hint.
+The system in use for this resource: `"points"`, `"target"` or `"sleepless_interact"`. Pass a style to ask for an interaction that has its own. Only needed when the resource shows something of its own that depends on it, such as a key hint.
 
 ## Details
 
-Where the interaction is. Give one of `coords`, `entity` or `scope`.
+Where the interaction is. Give one of `coords`, `entity` or `scope`. An interaction can also be `spots` alone, each with its own world `coords`, for places that come and go; those are points only, as a target menu needs an entity or a zone to open on.
 
 | Field | Meaning |
 | --- | --- |
@@ -127,6 +127,7 @@ Where the interaction is. Give one of `coords`, `entity` or `scope`.
 | `enabled` | Function; the interaction is skipped while it returns false. Checked before anything else is read, so keep it cheap |
 | `ignoreRooms` | Marked from other rooms too |
 | `priority` | Higher lists its options first where spots share a point |
+| `style` | `"auto"`, `"point"` or `"target"` for this interaction alone, in place of the resource's style. Lets one resource keep some interactions as points and list others in the target menu |
 | `options` | The options, see below |
 
 An interaction with no `spots` has one spot, described by the same fields on the details themselves (`offset`, `bone`, `reach` and so on).

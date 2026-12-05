@@ -51,6 +51,7 @@ Functions.interact = {}
 ---@field enabled? fun(): boolean @ Nothing of the interaction is offered while it returns false, checked before anything else is read
 ---@field ignoreRooms? boolean @ Marked from other rooms too
 ---@field priority? number @ Higher lists its options first where spots share a point
+---@field style? "auto" | "point" | "target" @ Holds this interaction to one kind, in place of the resource's style
 ---@field options InteractionOption[]
 
 ---@class InteractionSettings
@@ -77,6 +78,7 @@ Functions.interact = {}
 ---@field modelLookup? table<integer, true>
 ---@field scanned? integer[]
 ---@field scannedAt? integer
+---@field system? string @ The system it is shown through
 
 ---@class ResolvedSpot
 ---@field id string
@@ -143,10 +145,8 @@ local pools = {vehicle = {"CVehicle"}, ped = {"CPed"}, object = {"CObject"}, mod
 
 ---@type table<string, InteractionBackend>
 local backends = {}
----@type InteractionBackend?
-local backend
----@type string?
-local backendName
+---@type table<string, boolean> @ The systems an interaction has been shown through since the resource started
+local used = {}
 ---@type InteractionPoint[]
 local points = {}
 local running = false
@@ -211,7 +211,8 @@ local function resolveSpot(registration, raw, entity, index)
 
     local allowed
 
-    if (raw.options) then
+    -- An interaction without spots is its own spot, and its options are the options themselves, not a filter
+    if (raw ~= registration and raw.options) then
         allowed = {}
 
         for i = 1, #raw.options do
@@ -223,7 +224,7 @@ local function resolveSpot(registration, raw, entity, index)
     if (data == nil) then data = registration.data end
 
     return {
-        id = raw.id or (raw == registration and "main" or tostring(index)),
+        id = raw == registration and "main" or raw.id or tostring(index),
         entity = entity,
         coords = coords,
         reach = raw.reach or registration.reach,
@@ -352,7 +353,11 @@ local refresh
 
 ---@param key? string @ Point the option was selected on
 local function shakePoint(key)
-    if (key and backend and backend.shake) then backend.shake(key) end
+    if (not key) then return end
+
+    for name in pairs(used) do
+        if (backends[name].shake) then backends[name].shake(key) end
+    end
 end
 
 -- The points are left as they are until the next refresh, so one that refuses can still shake
@@ -904,13 +909,14 @@ local function collectSpot(collected, registration, spot, pedCoords)
     table.insert(point.entries, index, {registration = registration, spot = spot, branches = branches})
 end
 
+---@param system string @ Only the interactions shown through this system
 ---@return InteractionPoint[] collected @ A point in reach with nothing to offer is left out
-local function collectPoints()
+local function collectPoints(system)
     local pedCoords = GetEntityCoords(PlayerPedId())
     local ordered = {}
 
     for _, registration in pairs(registrations) do
-        ordered[#ordered + 1] = registration
+        if (registration.system == system) then ordered[#ordered + 1] = registration end
     end
 
     table.sort(ordered, function(a, b) return a.sequence < b.sequence end)
@@ -1032,7 +1038,7 @@ backends.points = {
 ---@param pointId string
 ---@param optionName? string
 AddEventHandler("zyke_lib:InterestPointUsed", function(resourceName, setId, pointId, optionName)
-    if (resourceName ~= ResName or backendName ~= "points") then return end
+    if (resourceName ~= ResName or not used.points) then return end
     if (setId ~= pointSets.rooms and setId ~= pointSets.open) then return end
 
     selectPoint(pointId, optionName)
@@ -1144,9 +1150,10 @@ backends.sleepless_interact = {
 
 -- ##### Selecting the system ##### --
 
+---@param style? "auto" | "point" | "target" @ An interaction's own style, the resource's when omitted
 ---@return "points" | "target" | "sleepless_interact" system
-local function getSystem()
-    local style = settings.style
+local function getSystem(style)
+    style = style or settings.style
 
     -- sleepless_interact also answers as a target system, but only places an option where its own exports tell it to
     if (Target and style ~= "point" and InteractionSystem == "TARGET") then return "target" end
@@ -1157,42 +1164,59 @@ local function getSystem()
 end
 
 -- The system can change while the resource runs: its resource starts or stops, or the style is set later
-local function selectBackend()
-    local name = getSystem()
-    if (name == backendName) then return end
+---@param registration InteractionRegistration
+local function assignSystem(registration)
+    local name = getSystem(registration.style)
+    if (name == registration.system) then return end
 
-    if (backend) then backend.clear() end
+    local previous = registration.system and backends[registration.system]
+    if (previous and previous.remove) then previous.remove(registration) end
 
-    points = {}
-    backend, backendName = backends[name], name
+    registration.system = name
+    used[name] = true
 
-    if (not backend.add) then return end
+    if (backends[name].add) then backends[name].add(registration) end
+end
 
-    for _, registration in pairs(registrations) do
-        backend.add(registration)
-    end
+---@param registration InteractionRegistration
+local function releaseSystem(registration)
+    local shownBy = registration.system and backends[registration.system]
+    if (shownBy and shownBy.remove) then shownBy.remove(registration) end
+
+    registration.system = nil
 end
 
 ---@return boolean nearby @ A point is close enough to keep refreshing at the full rate
 function refresh()
     if (not HasLoaderFinished) then return false end
 
-    selectBackend()
-
-    if (not backend) then return false end
-
-    if (not backend.sync) then
-        if (backend.tick) then backend.tick() end
-
-        return false
+    for _, registration in pairs(registrations) do
+        assignSystem(registration)
     end
 
     local isOffered = not selecting or settings.keepWhileSelecting == true
     if (isOffered and settings.canOffer) then isOffered = settings.canOffer() == true end
 
-    points = isOffered and collectPoints() or {}
+    local offered = {}
 
-    backend.sync(points)
+    -- A system that has shown points is synced on with none, which takes them away again
+    for name in pairs(used) do
+        local shownBy = backends[name]
+
+        if (shownBy.sync) then
+            local shown = isOffered and collectPoints(name) or {}
+
+            shownBy.sync(shown)
+
+            for i = 1, #shown do
+                offered[#offered + 1] = shown[i]
+            end
+        elseif (shownBy.tick) then
+            shownBy.tick()
+        end
+    end
+
+    points = offered
 
     return #points > 0
 end
@@ -1227,11 +1251,11 @@ end
 function Functions.interact.add(id, details)
     if (type(id) ~= "string") then error(("[zyke_lib] Z.interact.add expected an id string, got %s"):format(type(id)), 2) end
     if (type(details) ~= "table" or type(details.options) ~= "table") then error(("[zyke_lib] Z.interact.add: '%s' has no options"):format(id), 2) end
-    if (not details.entity and not details.coords and not details.scope) then error(("[zyke_lib] Z.interact.add: '%s' needs an entity, coords or a scope"):format(id), 2) end
+    if (not details.entity and not details.coords and not details.scope and not details.spots) then error(("[zyke_lib] Z.interact.add: '%s' needs an entity, coords, a scope or spots"):format(id), 2) end
     if (details.scope == "model" and type(details.models) ~= "table") then error(("[zyke_lib] Z.interact.add: '%s' has the model scope but no models"):format(id), 2) end
 
     local previous = registrations[id]
-    if (previous and backend and backend.remove) then backend.remove(previous) end
+    if (previous) then releaseSystem(previous) end
 
     sequence += 1
 
@@ -1259,7 +1283,7 @@ function Functions.interact.add(id, details)
 
     registrations[id] = registration
 
-    if (backend and backend.add) then backend.add(registration) end
+    if (HasLoaderFinished) then assignSystem(registration) end
 
     startRefreshing()
 
@@ -1273,7 +1297,7 @@ function Functions.interact.remove(id)
 
     registrations[id] = nil
 
-    if (backend and backend.remove) then backend.remove(registration) end
+    releaseSystem(registration)
 end
 
 -- Removes every interaction the resource added
@@ -1281,7 +1305,9 @@ function Functions.interact.clear()
     registrations = {}
     points = {}
 
-    if (backend) then backend.clear() end
+    for name in pairs(used) do
+        backends[name].clear()
+    end
 end
 
 -- Judges the points again now instead of on the next refresh, such as right after the state an option reads changed
@@ -1300,9 +1326,10 @@ function Functions.interact.configure(changes)
 end
 
 -- What the resource's interactions are shown through right now
+---@param style? "auto" | "point" | "target" @ For an interaction with a style of its own
 ---@return "points" | "target" | "sleepless_interact" system
-function Functions.interact.getSystem()
-    return getSystem()
+function Functions.interact.getSystem(style)
+    return getSystem(style)
 end
 
 -- The points offered near the player right now, for a resource that draws or lists them itself. Empty in a target menu
@@ -1334,7 +1361,9 @@ AddEventHandler("onResourceStop", function(resourceName)
 
     running = false
 
-    if (backend) then backend.clear() end
+    for name in pairs(used) do
+        backends[name].clear()
+    end
 end)
 
 return Functions.interact
