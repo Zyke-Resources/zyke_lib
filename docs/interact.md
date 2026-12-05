@@ -131,7 +131,7 @@ Where the interaction is. Give one of `coords`, `entity` or `scope`. An interact
 | `entities` | Function returning the scope's entities, when the resource knows them. Saves reading the game's pools |
 | `spots` | A list of spots, or a function `(entity)` returning the spots the entity has right now |
 | `attached` | Function `(entity)` returning objects fixed to the entity, so a target menu opens on them too |
-| `zone` | For `coords`: the area a target menu opens on (`size` and `rotation` for a box, `radius` for a sphere) |
+| `zone` | For `coords`: the area a target menu opens on (`size` and `rotation` for a box, `radius` for a sphere). `offset` moves its middle away from the coords, in world metres, for a point that sits at the edge of what it is on |
 | `targetDistance` | Metres a target menu lists the options from. Defaults to the reach |
 | `enabled` | Function; the interaction is skipped while it returns false. Checked before anything else is read, so keep it cheap |
 | `ignoreRooms` | Marked from other rooms too |

@@ -39,6 +39,7 @@ Functions.interact = {}
 
 ---@class InteractionZone
 ---@field size? vector3 @ Box around the coords, a sphere when omitted
+---@field offset? vector3 @ World metres from the coords to the middle of the area, for a point at the edge of what it is on
 ---@field rotation? number
 ---@field radius? number
 ---@field debug? boolean
@@ -716,6 +717,7 @@ local function addOxTarget(registration)
         local zone = registration.zone or {}
         local coords = registration.coords
         if (not coords) then return end
+        if (zone.offset) then coords = coords + zone.offset end
 
         target.kind = "zone"
 
@@ -753,6 +755,7 @@ local function addQbTarget(registration)
         local zone = registration.zone or {}
         local coords = registration.coords
         if (not coords) then return end
+        if (zone.offset) then coords = coords + zone.offset end
 
         local name = ("%s:%s"):format(ResName, registration.id)
 
