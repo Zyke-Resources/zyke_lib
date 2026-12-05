@@ -61,6 +61,7 @@ Functions.interact = {}
 ---@field idleMs? integer @ Refresh rate while nothing is near
 ---@field showDistance? number
 ---@field mergeDistance? number @ Spots closer together than this share one point
+---@field aimRadius? number @ 1080p pixels from the screen centre a point can be and still count as aimed at, for systems that judge aim
 ---@field keepWhileSelecting? boolean @ Points stay marked while an onSelect runs
 
 ---@class InteractionNode : InteractionOption
@@ -121,6 +122,7 @@ Functions.interact = {}
 ---@field tick? fun() @ Runs on the idle interval for a backend without sync
 ---@field clear fun()
 ---@field shake? fun(key: string)
+---@field getAimed? fun(): string?, string? @ Key of the point the player is on and the name of its selected option
 
 ---@type table<string, InteractionRegistration>
 local registrations = {}
@@ -1009,7 +1011,7 @@ backends.points = {
         for kind, id in pairs(pointSets) do
             -- Each call is an export into zyke_lib, so an empty set is only cleared once
             if (#markers[kind] > 0) then
-                Functions.setInterestPoints(id, markers[kind], {aim = true, interact = true, ignoreRooms = kind == "open"})
+                Functions.setInterestPoints(id, markers[kind], {aim = true, interact = true, ignoreRooms = kind == "open", aimRadius = settings.aimRadius})
 
                 shownSets[kind] = true
             elseif (shownSets[kind]) then
@@ -1030,6 +1032,18 @@ backends.points = {
     shake = function(key)
         Functions.shakeInterestPoint(pointSets.rooms, key)
         Functions.shakeInterestPoint(pointSets.open, key)
+    end,
+    ---@return string? key
+    ---@return string? name
+    getAimed = function()
+        for kind, id in pairs(pointSets) do
+            if (shownSets[kind]) then
+                local key, name = Functions.getAimedInterestPoint(id)
+                if (key) then return key, name end
+            end
+        end
+
+        return nil, nil
     end,
 }
 
@@ -1353,6 +1367,50 @@ function Functions.interact.getPoints()
     end
 
     return offered
+end
+
+-- The spot the interact key would use right now, for a resource that previews what it does there. A system without
+-- aim gives the nearest spot in reach, a target menu gives none
+---@return {id: string, spot: string, option?: string, entity?: integer, coords: vector3, data?: any}? aimed
+function Functions.interact.getAimed()
+    local key, name
+
+    for system in pairs(used) do
+        local shownBy = backends[system]
+
+        if (shownBy.getAimed) then
+            key, name = shownBy.getAimed()
+            if (key) then break end
+        end
+    end
+
+    local pedCoords = GetEntityCoords(PlayerPedId())
+    local aimed, aimedDistance
+
+    for i = 1, #points do
+        local point = points[i]
+        local distance = #(point.coords - pedCoords)
+        local isAimed = point.key == key or (not key and not backends[point.entries[1].registration.system].getAimed)
+
+        if (isAimed and point.inReach and (not aimedDistance or distance < aimedDistance)) then aimed, aimedDistance = point, distance end
+    end
+
+    if (not aimed) then return nil end
+
+    local entry = aimed.entries[1]
+    local node
+
+    for i = 1, #aimed.entries do
+        node = name and aimed.entries[i].registration.byName[name]
+
+        if (node) then
+            entry = aimed.entries[i]
+
+            break
+        end
+    end
+
+    return {id = entry.registration.id, spot = entry.spot.id, option = node and node.id or nil, entity = entry.spot.entity, coords = entry.spot.coords, data = entry.spot.data}
 end
 
 ---@param resourceName string

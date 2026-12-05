@@ -103,11 +103,20 @@ Settings for all of the resource's interactions. Call it before the first `add`.
 | `idleMs` | `1000` | The same, while nothing is near |
 | `showDistance` | | Metres a spot is marked from |
 | `mergeDistance` | `0.3` | Spots closer together than this share one point |
+| `aimRadius` | | 1080p pixels from the screen centre a point can be and still count as aimed at, for systems that judge aim |
 | `keepWhileSelecting` | `false` | Points stay marked while an `onSelect` runs |
 
 ### `Z.interact.getSystem(style)`
 
 The system in use for this resource: `"points"`, `"target"` or `"sleepless_interact"`. Pass a style to ask for an interaction that has its own. Only needed when the resource shows something of its own that depends on it, such as a key hint.
+
+### `Z.interact.getAimed()`
+
+The spot the interact key would use right now: `{id, spot, option, entity, coords, data}`, or nil. For a resource that previews what an option does there, such as a ghost of the player where they would end up. A system without aim gives the nearest spot in reach, a target menu gives none.
+
+### `Z.interact.getPoints()`
+
+The points offered near the player right now, for a resource that draws or lists them itself. Empty in a target menu.
 
 ## Details
 
