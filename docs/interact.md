@@ -98,13 +98,15 @@ Settings for all of the resource's interactions. Call it before the first `add`.
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `style` | `"auto"` | `"auto"`, `"point"` or `"target"`, see above |
-| `canOffer` | | Function; nothing is offered while it returns false |
+| `canOffer` | | Function; nothing is offered while it returns false. Do not check NUI focus in it, see below |
 | `refreshMs` | `300` | How often spots and options are read near the player |
 | `idleMs` | `1000` | The same, while nothing is near |
 | `showDistance` | | Metres a spot is marked from |
 | `mergeDistance` | `0.3` | Spots closer together than this share one point |
 | `aimRadius` | | 1080p pixels from the screen centre a point can be and still count as aimed at, for systems that judge aim |
 | `keepWhileSelecting` | `false` | Points stay marked while an `onSelect` runs |
+
+No point is offered while a NUI has focus; the library checks that itself. Leave `IsNuiFocused()` out of `canOffer`, `enabled` and `canInteract`: a target menu holds NUI focus while the player picks an option, so such a check hides the options the moment the cursor shows.
 
 ### `Z.interact.getSystem(style)`
 

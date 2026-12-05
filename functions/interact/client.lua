@@ -411,6 +411,8 @@ end
 ---@param key string
 ---@param name? string @ Option name, the point's first option when omitted
 local function selectPoint(key, name)
+    if (IsNuiFocused()) then return end
+
     for i = 1, #points do
         local point = points[i]
 
@@ -1249,7 +1251,9 @@ function refresh()
         assignSystem(registration)
     end
 
-    local isOffered = not selecting or settings.keepWhileSelecting == true
+    -- A NUI with focus has the player's input, so no point is offered behind it. A resource leaves that check out
+    -- of its own functions: a target menu holds focus itself while an option is picked, and would drop its options
+    local isOffered = (not selecting or settings.keepWhileSelecting == true) and not IsNuiFocused()
     if (isOffered and settings.canOffer) then isOffered = settings.canOffer() == true end
 
     local offered = {}
