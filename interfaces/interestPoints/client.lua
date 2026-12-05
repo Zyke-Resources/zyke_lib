@@ -48,7 +48,7 @@
 ---@field aimRadius? number @ 1080p pixels from the screen centre a marker can be and still count as aimed at
 ---@field ignoreRooms? boolean @ Points show and can be aimed at from another room, and from outside their interior
 ---@field showDistance? number @ Metres from the player the markers show within. Aim sets default to the config's interestPointShowDistance, other sets show at any distance
----@field interact? boolean @ An aim set that zyke_lib's own interact key acts on, each press is sent to the set's resource as zyke_lib:InterestPointUsed
+---@field interact? boolean @ zyke_lib's own interact key acts on the set, each press is sent to the set's resource as zyke_lib:InterestPointUsed. On the aimed point of an aim set, or else on a shown active point of a set without aim
 
 ---@class InterestPointSet
 ---@field points InterestPoint[]
@@ -1042,7 +1042,7 @@ Functions.setInterestPoints = function(id, points, options)
         points = normalized,
         aim = options.aim == true,
         aimRadius = tonumber(options.aimRadius) or defaultAimRadius,
-        interact = options.aim == true and options.interact == true,
+        interact = options.interact == true,
         rooms = roomCheckEnabled and options.ignoreRooms ~= true,
         -- Kept so the stickiness carries over the refresh
         aimed = previous and previous.aimed,
@@ -1142,11 +1142,23 @@ Functions.registerKey(interactCommand, LibConfig.interactKey or "E", "Interact w
 
     for resourceName, resourceSets in pairs(sets) do
         for id, set in pairs(resourceSets) do
-            if (set.interact and set.aimed) then
+            if (set.interact and set.aim and set.aimed) then
                 local pointId, optionId = useAimedPoint(resourceName, id)
                 if (pointId) then TriggerEvent("zyke_lib:InterestPointUsed", resourceName, id, pointId, optionId) end
 
                 return
+            end
+        end
+    end
+
+    -- Nothing is aimed at, so the press goes to a point that needs no aim, such as standing up from a seat
+    for resourceName, resourceSets in pairs(sets) do
+        for id, set in pairs(resourceSets) do
+            for i = 1, (set.interact and not set.aim) and #set.points or 0 do
+                local point = set.points[i]
+                local visual = visuals[point.visualId]
+
+                if (point.active == true and visual and visual.active) then return TriggerEvent("zyke_lib:InterestPointUsed", resourceName, id, point.id, nil) end
             end
         end
     end

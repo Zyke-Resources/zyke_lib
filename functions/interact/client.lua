@@ -30,6 +30,9 @@ Functions.interact = {}
 ---@field flat? boolean @ Reach ignores height
 ---@field showDistance? number @ Metres it is marked from
 ---@field opacity? number @ 0 to 1, dims a point that can not be used right now where a system can
+---@field exactShowDistance? boolean @ The show distance is held as given where a system would mark the spot from a little past its reach
+---@field rooms? integer[] @ Room indexes of the spot's interior that count as one room, for a system that hides spots in other rooms
+---@field always? boolean @ Used with the interact key without aiming at it, where a system judges aim. For the one thing a player can do, such as standing up from a seat
 ---@field options? string[] @ Ids of the top-level options offered here, all of them when omitted
 ---@field data? any
 
@@ -89,6 +92,9 @@ Functions.interact = {}
 ---@field flat? boolean
 ---@field showDistance? number
 ---@field opacity? number
+---@field exactShowDistance? boolean
+---@field rooms? integer[]
+---@field always? boolean
 ---@field allowed? table<string, true>
 ---@field data? any
 
@@ -111,6 +117,9 @@ Functions.interact = {}
 ---@field flat? boolean
 ---@field showDistance? number
 ---@field opacity? number
+---@field exactShowDistance? boolean
+---@field rooms? integer[]
+---@field always? boolean
 ---@field ignoreRooms? boolean
 ---@field inReach boolean
 ---@field entries InteractionEntry[]
@@ -233,6 +242,9 @@ local function resolveSpot(registration, raw, entity, index)
         flat = raw.flat,
         showDistance = raw.showDistance or registration.showDistance,
         opacity = raw.opacity,
+        exactShowDistance = raw.exactShowDistance,
+        rooms = raw.rooms,
+        always = raw.always,
         allowed = allowed,
         data = data,
     }
@@ -884,6 +896,9 @@ local function collectSpot(collected, registration, spot, pedCoords)
             flat = spot.flat,
             showDistance = spot.showDistance,
             opacity = spot.opacity,
+            exactShowDistance = spot.exactShowDistance,
+            rooms = spot.rooms,
+            always = spot.always,
             ignoreRooms = registration.ignoreRooms,
             inReach = false,
             entries = {},
@@ -958,7 +973,8 @@ end
 
 -- ##### zyke_lib interaction points ##### --
 
-local pointSets = {rooms = "zyke_interact", open = "zyke_interact_open"}
+-- always holds the spots used without aiming, which only a set without aim shows expanded
+local pointSets = {rooms = "zyke_interact", open = "zyke_interact_open", always = "zyke_interact_always"}
 local shownSets = {}
 
 ---@param branches InteractionBranch[]
@@ -982,11 +998,11 @@ end
 backends.points = {
     ---@param shown InteractionPoint[]
     sync = function(shown)
-        local markers = {rooms = {}, open = {}}
+        local markers = {rooms = {}, open = {}, always = {}}
 
         for i = 1, #shown do
             local point = shown[i]
-            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity}
+            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms}
 
             if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
 
@@ -1005,13 +1021,23 @@ backends.points = {
             end
 
             local set = point.ignoreRooms and markers.open or markers.rooms
-            set[#set + 1] = marker
+
+            if (point.always) then
+                local first = marker.options and marker.options[1]
+
+                -- Out of reach it is not marked, there is nothing to walk over to
+                set = first and markers.always or nil
+                marker.options, marker.reach = nil, nil
+                marker.label, marker.hint, marker.active = first and first.label, first and first.hint, true
+            end
+
+            if (set) then set[#set + 1] = marker end
         end
 
         for kind, id in pairs(pointSets) do
             -- Each call is an export into zyke_lib, so an empty set is only cleared once
             if (#markers[kind] > 0) then
-                Functions.setInterestPoints(id, markers[kind], {aim = true, interact = true, ignoreRooms = kind == "open", aimRadius = settings.aimRadius})
+                Functions.setInterestPoints(id, markers[kind], {aim = kind ~= "always", interact = true, ignoreRooms = kind ~= "rooms", aimRadius = settings.aimRadius})
 
                 shownSets[kind] = true
             elseif (shownSets[kind]) then
@@ -1030,14 +1056,15 @@ backends.points = {
     end,
     ---@param key string
     shake = function(key)
-        Functions.shakeInterestPoint(pointSets.rooms, key)
-        Functions.shakeInterestPoint(pointSets.open, key)
+        for _, id in pairs(pointSets) do
+            Functions.shakeInterestPoint(id, key)
+        end
     end,
     ---@return string? key
     ---@return string? name
     getAimed = function()
         for kind, id in pairs(pointSets) do
-            if (shownSets[kind]) then
+            if (shownSets[kind] and kind ~= "always") then
                 local key, name = Functions.getAimedInterestPoint(id)
                 if (key) then return key, name end
             end
@@ -1053,7 +1080,7 @@ backends.points = {
 ---@param optionName? string
 AddEventHandler("zyke_lib:InterestPointUsed", function(resourceName, setId, pointId, optionName)
     if (resourceName ~= ResName or not used.points) then return end
-    if (setId ~= pointSets.rooms and setId ~= pointSets.open) then return end
+    if (setId ~= pointSets.rooms and setId ~= pointSets.open and setId ~= pointSets.always) then return end
 
     selectPoint(pointId, optionName)
 end)

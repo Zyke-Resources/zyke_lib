@@ -155,6 +155,9 @@ A spot is one place on the entity, or in the world, where options are offered.
 | `flat` | Reach ignores height |
 | `showDistance` | Metres it is marked from |
 | `opacity` | 0 to 1. Dims a point that can not be used right now, where a system can |
+| `exactShowDistance` | The show distance is held as given, where a system would mark the spot from a little past its reach |
+| `rooms` | Room indexes of the spot's interior that count as one room, for a system that hides spots in other rooms |
+| `always` | Used with the interact key without aiming at it, where a system judges aim. For the one thing a player can do right now, such as standing up from a seat |
 | `options` | Ids of the top-level options offered here. All of them when omitted |
 | `data` | Anything; handed to the option functions as `ctx.data` |
 
