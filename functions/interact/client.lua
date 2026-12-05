@@ -10,6 +10,7 @@ Functions.interact = {}
 ---@field coords vector3 @ World position of the spot
 ---@field distance number @ Metres from the player to the spot
 ---@field data? any @ The spot's data, or the interaction's
+---@field aimedAt? vector3 @ Where a target menu's ray landed, for an option that reads which part of an entity was aimed at
 
 ---@class InteractionOption
 ---@field id string @ Unique within the interaction, submenus included
@@ -379,11 +380,15 @@ end
 ---@param spot ResolvedSpot
 ---@param node InteractionNode
 ---@param key? string @ Point the option was selected on
-local function selectNode(registration, spot, node, key)
+---@param aimedAt? vector3 @ Where a target menu's ray landed
+local function selectNode(registration, spot, node, key, aimedAt)
     if (selecting or not node.onSelect) then return end
     if (spot.entity and not DoesEntityExist(spot.entity)) then return end
 
     local ctx = createContext(registration, spot, node, GetEntityCoords(PlayerPedId()))
+
+    ctx.aimedAt = aimedAt
+
     if (not isAvailable(node, ctx)) then return shakePoint(key) end
 
     selecting = true
@@ -562,10 +567,15 @@ local function createTargetCheck(registration, node)
         if (settings.canOffer and not settings.canOffer()) then return false end
         if (registration.enabled and not registration.enabled()) then return false end
 
-        local spot, pedCoords = findTargetSpot(registration, node, getTargetEntity(registration, entity), type(coords) == "vector3" and coords or nil)
+        local aimedAt = type(coords) == "vector3" and coords or nil
+        local spot, pedCoords = findTargetSpot(registration, node, getTargetEntity(registration, entity), aimedAt)
         if (not spot) then return false end
 
-        return isAvailable(node, createContext(registration, spot, node, pedCoords))
+        local ctx = createContext(registration, spot, node, pedCoords)
+
+        ctx.aimedAt = aimedAt
+
+        return isAvailable(node, ctx)
     end
 end
 
@@ -576,9 +586,10 @@ local function createTargetSelect(registration, node)
     return function(data)
         local isTable = type(data) == "table"
         local entity = getTargetEntity(registration, isTable and data.entity or data)
-        local spot = findTargetSpot(registration, node, entity, isTable and type(data.coords) == "vector3" and data.coords or nil)
+        local aimedAt = isTable and type(data.coords) == "vector3" and data.coords or nil
+        local spot = findTargetSpot(registration, node, entity, aimedAt)
 
-        if (spot) then selectNode(registration, spot, node) end
+        if (spot) then selectNode(registration, spot, node, nil, aimedAt) end
     end
 end
 

@@ -187,6 +187,7 @@ Both functions get one context table:
 | `coords` | World position of the spot |
 | `distance` | Metres from the player to the spot |
 | `data` | The spot's data, or the interaction's |
+| `aimedAt` | Where a target menu's ray landed, when the system gives it. For an option that reads which part of an entity was aimed at |
 
 ## The Old Methods
 
