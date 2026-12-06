@@ -1,8 +1,23 @@
+-- For qs-inventory and codem-inventory, whose docs do not say what RemoveItem returns once it removed something
+---@param plyId PlayerId | string
+---@param item string
+---@param slot integer
+---@return integer amount @ 0 when the slot is empty or holds another item
+local function getSlotAmount(plyId, item, slot)
+    -- Only player inventories can be read by slot here, so a container is never removed from
+    if (type(plyId) == "string") then return 0 end
+
+    local slotItem = Functions.getInventorySlot(plyId, slot)
+    if (not slotItem or slotItem.name ~= item) then return 0 end
+
+    return slotItem.amount
+end
+
 ---@param plyId PlayerId | string @ Player or container inventory identifier
 ---@param item string
 ---@param amount integer
 ---@param slot integer
----@return boolean? success
+---@return boolean removed
 ---@return string? reason
 function Functions.removeFromSlot(plyId, item, amount, slot)
     local _, itemName = Functions.getItem(item)
@@ -14,18 +29,27 @@ function Functions.removeFromSlot(plyId, item, amount, slot)
     elseif (Inventory == "ONE") then
         return exports["one_inventory"]:RemoveItem(plyId, item, amount, nil, slot)
     elseif (Inventory == "TGIANN") then
-        exports["tgiann-inventory"]:RemoveItem(plyId, item, amount, slot)
-        return
+        return exports["tgiann-inventory"]:RemoveItem(plyId, item, amount, slot) == true
     elseif (Inventory == "QS") then
-        exports["qs-inventory"]:RemoveItem(plyId, item, amount, slot)
-        return
-    elseif (Inventory == "C8RE") then
-        local itemId = exports["core_inventory"]:getItemBySlot(plyId, slot).id
+        local held = getSlotAmount(plyId, item, slot)
+        if (held < amount) then return false end
 
-        exports["core_inventory"]:removeItemExact("content-" .. Z.getIdentifier(plyId), itemId, amount)
-        return
+        exports["qs-inventory"]:RemoveItem(plyId, item, amount, slot)
+
+        return getSlotAmount(plyId, item, slot) < held
+    elseif (Inventory == "C8RE") then
+        local slotItem = exports["core_inventory"]:getItemBySlot(plyId, slot)
+        if (not slotItem or slotItem.name ~= item or not slotItem.id) then return false end
+
+        -- Takes the stack's unique id, not a slot
+        return exports["core_inventory"]:removeItemExact("content-" .. Z.getIdentifier(plyId), slotItem.id, amount) == true
     elseif (Inventory == "CODEM") then
-        return exports["codem-inventory"]:RemoveItem(plyId, item, amount, slot)
+        local held = getSlotAmount(plyId, item, slot)
+        if (held < amount) then return false end
+
+        exports["codem-inventory"]:RemoveItem(plyId, item, amount, slot)
+
+        return getSlotAmount(plyId, item, slot) < held
     end
 
     local player = Functions.getPlayerData(plyId)
@@ -36,19 +60,18 @@ function Functions.removeFromSlot(plyId, item, amount, slot)
 
         for i, itemData in pairs(inv) do
             if (itemData.slot == slot) then
+                if (itemData.name ~= item or itemData.amount < amount) then return false end
+
                 itemData.amount = itemData.amount - amount
+                if (itemData.amount <= 0) then inv[i] = nil end
 
-                if (itemData.amount <= 0) then
-                    inv[i] = nil
-                end
+                player.Functions.SetPlayerData("items", inv)
 
-                break
+                return true
             end
         end
 
-        player.Functions.SetPlayerData("items", inv)
-
-        return
+        return false
     end
 
     error("Your inventory does not support this function.")
