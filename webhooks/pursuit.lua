@@ -4,4 +4,5 @@ return {
     ["dartAttached"] = "",
     ["dartRemoved"] = "",
     ["spikePunctured"] = "",
+    ["adminAction"] = "",
 }
