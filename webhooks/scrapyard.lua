@@ -18,5 +18,7 @@ return {
     ["WantedFilled"] = "",
     ["ReputationChanged"] = "",
 
+    ["TutorialFinished"] = "",
+
     ["ActionRefused"] = "",
 }
