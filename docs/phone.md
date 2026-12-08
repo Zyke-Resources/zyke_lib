@@ -221,6 +221,8 @@ Z.registerPhoneApp({
 - `icon` (string, required) -- an image URL. A square image works best, the phone rounds its corners.
 - `developer` (string, optional) -- shown in the App Store.
 - `preinstalled` (boolean, optional) -- on every phone from the start. Otherwise players install it from the App Store.
+- `price` (integer, optional) -- what installing it costs, on phones that sell apps (lb-phone, qs-smartphone).
+- `remSizing` (boolean, optional) -- your page sizes everything in `rem` or `em`. lb-phone then draws it sharp (`fixBlur`) instead of scaling a fixed-size page.
 
 The phone forgets the apps of other resources when it stops, so zyke_lib adds yours again when it starts. While no phone that takes apps is running the result is `false, "unsupported"`, and the app is added once one starts.
 
@@ -262,7 +264,7 @@ sd-phone answers with its airplane mode and its cell signal, which counts the Wi
 
 ## Support
 
-Apps (`Z.registerPhoneApp`) and the data check (`Z.hasPhoneData`) work on sd-phone (local source, 1.0.5) and lb-phone (official docs). Every other phone answers `false, "unsupported"`.
+Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, yseries and the current qs-smartphone (official docs, checked 2026-12-08). yseries documents no return value, so it always answers `true`. The data check (`Z.hasPhoneData`) works on sd-phone and lb-phone. Every other phone answers `false, "unsupported"`.
 
 | Phone | Number | Offline number | Owner lookup | Texts | Hears texts | Gallery | Source |
 |---|---|---|---|---|---|---|---|

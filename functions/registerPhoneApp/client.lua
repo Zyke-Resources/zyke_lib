@@ -6,9 +6,16 @@
 ---@field icon string @ An image URL, such as "https://cfx-nui-resource/icon.svg"
 ---@field developer? string
 ---@field preinstalled? boolean @ On every phone from the start, otherwise players get it from the phone's App Store
+---@field price? integer @ What installing it costs, on phones that sell apps (lb-phone, qs-smartphone)
+---@field remSizing? boolean @ The page sizes everything in rem or em, lb-phone then draws it sharp instead of scaling it
+
+-- Apps on the running phone, yseries and qs-smartphone document no removal of an app they do not have
+---@type table<string, boolean>
+local added = {}
 
 -- Phones that take apps of other resources, keyed by PhoneSystem
--- sd-phone replaces an app registered again, lb-phone takes it away first so a new name shows
+-- sd-phone replaces an app registered again, the others take it away first so a new name shows
+-- yseries and qs-smartphone want the page's full address, qs-smartphone is the current one, not qs-smartphone-legacy
 ---@type table<string, fun(app: PhoneApp): boolean, string?>
 local adds = {
     ["sd-phone"] = function(app)
@@ -33,6 +40,38 @@ local adds = {
             defaultApp = app.preinstalled == true,
             ui = app.ui,
             icon = app.icon,
+            price = app.price,
+            fixBlur = app.remSizing == true,
+        })
+    end,
+    -- yseries documents no return value
+    ["yseries"] = function(app)
+        if (added[app.id]) then exports.yseries:RemoveCustomApp(app.id) end
+
+        exports.yseries:AddCustomApp({
+            key = app.id,
+            name = app.name,
+            description = app.description,
+            defaultApp = app.preinstalled == true,
+            ui = "https://cfx-nui-" .. app.ui,
+            icon = app.icon,
+        })
+
+        return true
+    end,
+    ["qs-smartphone"] = function(app)
+        if (added[app.id]) then exports["qs-smartphone"]:removeCustomApp(app.id) end
+
+        return exports["qs-smartphone"]:addCustomApp({
+            id = app.id,
+            label = app.name,
+            description = app.description,
+            creator = app.developer,
+            icon = app.icon,
+            appStoreOnly = app.preinstalled ~= true,
+            price = app.price,
+            iframe = {url = "https://cfx-nui-" .. app.ui},
+            custom = {enabled = true},
         })
     end,
 }
@@ -49,6 +88,7 @@ local function add(app)
     if (not addApp) then return false, "unsupported" end
 
     local registered, err = addApp(app)
+    added[app.id] = registered == true or nil
     if (registered) then return true end
 
     print(("^1[zyke_lib] %s could not add the %s app to %s: %s^7"):format(ResName, app.id, PhoneSystem, tostring(err)))
@@ -60,6 +100,8 @@ end
 ---@param resourceName string
 AddEventHandler("onClientResourceStart", function(resourceName)
     if (resourceName ~= PhoneSystem or next(apps) == nil) then return end
+
+    added = {}
 
     SetTimeout(1000, function()
         for _, app in pairs(apps) do
