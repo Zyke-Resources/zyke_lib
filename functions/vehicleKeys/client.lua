@@ -203,6 +203,16 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "t1ger_keys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            lockControl = true,
+            requiresVehicle = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -286,6 +296,16 @@ function Functions.vehicleKeys.give(identifier)
         if (not vehicle) then return false end
 
         return exports["mk_vehiclekeys"]:AddKey(vehicle) ~= false
+    end
+
+    if (VehicleKeysSystem == "t1ger_keys") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        -- Its own garage gives player keys this way, and its keys menu needs the model label
+        exports["t1ger_keys"]:GiveJobKeys(plate, Functions.getModelLabel(GetEntityModel(vehicle)), true)
+
+        return true
     end
 
     return false
@@ -411,6 +431,15 @@ function Functions.vehicleKeys.setLockState(vehicle, locked)
             lock = locked and 2 or 1,
             sound = true,
         }, true)
+
+        return true
+    end
+
+    if (VehicleKeysSystem == "t1ger_keys") then
+        if (not DoesEntityExist(vehicle) or GetEntityType(vehicle) ~= 2) then return false end
+
+        -- T1GER reads the lock from its own decor, which the plain native leaves stale
+        exports["t1ger_keys"]:SetVehicleLocked(vehicle, locked)
 
         return true
     end

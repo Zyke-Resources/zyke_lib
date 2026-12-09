@@ -190,6 +190,15 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "t1ger_keys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            requiresVehicle = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -228,7 +237,8 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
         return exports["qbx_vehiclekeys"]:GiveKeys(plyId, vehicle, true) ~= false
     end
 
-    if (VehicleKeysSystem == "qs-vehiclekeys") then
+    -- These only give keys from the receiving player's client
+    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys") then
         local status, given = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
             timeout = 3000,
             status = true,
@@ -298,7 +308,8 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["qbx_vehiclekeys"]:GiveKeys(plyId, vehicle, true) ~= false
     end
 
-    if (VehicleKeysSystem == "qs-vehiclekeys") then
+    -- These only give keys from the receiving player's client
+    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys") then
         local status, given = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
             timeout = 3000,
             status = true,
