@@ -191,19 +191,19 @@ Each system supports the following values:
 | System | Options |
 |---|---|
 | `gang` | `"auto"`, `"none"`, `"pug-gangs"` |
-| `fuel` | `"auto"`, `"none"`, `"ox_fuel"`, `"LegacyFuel"`, `"cdn-fuel"`, `"lc_fuel"`, `"rcore_fuel"`, `"Renewed-Fuel"`, `"lyre_fuel"`, `"ps-fuel"`, `"qb-fuel"`, `"qs-fuelstations"`, `"BigDaddy-Fuel"`, `"esx-sna-fuel"`, `"ti_fuel"` |
-| `vehicleKeys` | `"auto"`, `"none"`, `"zyke_vehiclekeys"`, `"jg-vehiclekeys"`, `"MrNewbVehicleKeys"`, `"vehicles_keys"`, `"mk_vehiclekeys"`, `"t1ger_keys"`, `"qb-vehiclekeys"`, `"qbx_vehiclekeys"`, `"qs-vehiclekeys"`, `"wasabi_carlock"`, `"Renewed-Vehiclekeys"`, `"mVehicle"`, `"cd_garage"`, `"okokGarage"` |
-| `doorlock` | `"auto"`, `"none"`, `"ox_doorlock"`, `"rcore_doorlock"`, `"qb-doorlock"` |
+| `fuel` | `"auto"`, `"none"`, `"ox_fuel"`, `"kora_fuel"`, `"LegacyFuel"`, `"cdn-fuel"`, `"lc_fuel"`, `"rcore_fuel"`, `"Renewed-Fuel"`, `"lyre_fuel"`, `"ps-fuel"`, `"qb-fuel"`, `"qs-fuelstations"`, `"BigDaddy-Fuel"`, `"esx-sna-fuel"`, `"ti_fuel"` |
+| `vehicleKeys` | `"auto"`, `"none"`, `"zyke_vehiclekeys"`, `"jg-vehiclekeys"`, `"MrNewbVehicleKeys"`, `"vehicles_keys"`, `"mk_vehiclekeys"`, `"t1ger_keys"`, `"kora_vehiclekeys"`, `"qb-vehiclekeys"`, `"qbx_vehiclekeys"`, `"qs-vehiclekeys"`, `"wasabi_carlock"`, `"Renewed-Vehiclekeys"`, `"mVehicle"`, `"cd_garage"`, `"okokGarage"` |
+| `doorlock` | `"auto"`, `"none"`, `"ox_doorlock"`, `"rcore_doorlock"`, `"kora_doorlock"`, `"qb-doorlock"` |
 | `death` | `"auto"`, `"none"`, `"sky_ambulancejob"`, `"wasabi_ambulance"`, `"wasabi_ambulance_v2"`, `"osp_ambulance"`, `"kora_ambulance"` |
 | `hud` | `"auto"`, `"none"`, or any HUD listed under [HUD Visibility](#hud-visibility) |
-| `banking` | `"auto"`, `"none"`, `"tgg-banking"`, `"Renewed-Banking"`, `"RxBanking"`, `"okokBanking"`, `"bablo-banking"`, `"sky_banking"`, `"kartik-banking"`, `"lation_banking"` |
+| `banking` | `"auto"`, `"none"`, `"tgg-banking"`, `"Renewed-Banking"`, `"RxBanking"`, `"okokBanking"`, `"bablo-banking"`, `"sky_banking"`, `"kartik-banking"`, `"lation_banking"`, `"kora_banking"` |
 | `notification` | `"auto"`, `"none"`, `"wasabi_notify"`, `"okokNotify"`, `"brutal_notify"`, `"t-notify"`, `"pNotify"`, `"mythic_notify"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"`. A notification's position is used by `ox_lib`, `lation_ui` and `pNotify`, the others show notifications where they are configured to |
-| `dispatch` | `"auto"`, `"none"`, `"cd_dispatch3d"`, `"ps-dispatch"`, `"cd_dispatch"`, `"qs-dispatch"`, `"rcore_dispatch"`, `"core_dispatch"`, `"tk_dispatch"`, `"codem-dispatchv2"`, `"fd_dispatch"`, `"linden_outlawalert"`, `"origen_police"`, `"redutzu-mdt"`, `"wasabi_mdt"`, `"p_mdt"`, `"bub-mdt"`, `"lb-tablet"` |
+| `dispatch` | `"auto"`, `"none"`, `"cd_dispatch3d"`, `"ps-dispatch"`, `"cd_dispatch"`, `"qs-dispatch"`, `"rcore_dispatch"`, `"core_dispatch"`, `"tk_dispatch"`, `"codem-dispatchv2"`, `"fd_dispatch"`, `"linden_outlawalert"`, `"kora_dispatch"`, `"origen_police"`, `"redutzu-mdt"`, `"wasabi_mdt"`, `"p_mdt"`, `"bub-mdt"`, `"lb-tablet"` |
 | `progressbar` | `"auto"`, `"zyke_lib"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"` |
-| `appearance` | `"auto"`, `"none"`, `"onex-creation"`, `"illenium-appearance"`, `"rcore_clothing"`, `"qb-clothing"`, `"esx_skin"` |
-| `time` | `"auto"`, `"none"`, `"cd_easytime"`, `"qb-weathersync"`, `"av_weather"`. Read by `Z.getGameTime` on the server, which returns nil without one |
+| `appearance` | `"auto"`, `"none"`, `"onex-creation"`, `"illenium-appearance"`, `"rcore_clothing"`, `"kora_clothing"`, `"qb-clothing"`, `"esx_skin"` |
+| `time` | `"auto"`, `"none"`, `"cd_easytime"`, `"kora_weathersync"`, `"qb-weathersync"`, `"av_weather"`. Read by `Z.getGameTime` on the server, which returns nil without one |
 | `status` | `"auto"`, `"none"`, `"zyke_status"`, `"esx_status"`. Read by `Z.getStatus` on the server, see [Status](#status) |
-| `skills` | `"auto"`, `"none"`, `"pickle_xp"`, `"evolent_skills"`, `"OT_skills"`, `"devhub_skillTree"`. Read and changed by `Z.skills`, see [Skills](#skills) |
+| `skills` | `"auto"`, `"none"`, `"pickle_xp"`, `"evolent_skills"`, `"OT_skills"`, `"kora_skills"`, `"devhub_skillTree"`. Read and changed by `Z.skills`, see [Skills](#skills) |
 
 ### Example
 
@@ -344,7 +344,7 @@ Z.sendDispatchAlert({
 })
 ```
 
-Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch, core_dispatch, tk_dispatch, codem-dispatchv2, fd_dispatch, linden_outlawalert, origen_police, redutzu-mdt, wasabi_mdt, p_mdt, bub-mdt and lb-tablet. Fields, the fallback and each dispatch's limits are in [docs/dispatch.md](docs/dispatch.md).
+Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch, core_dispatch, tk_dispatch, codem-dispatchv2, fd_dispatch, linden_outlawalert, kora_dispatch, origen_police, redutzu-mdt, wasabi_mdt, p_mdt, bub-mdt and lb-tablet. Fields, the fallback and each dispatch's limits are in [docs/dispatch.md](docs/dispatch.md).
 
 ## Door Lock
 
@@ -363,12 +363,14 @@ Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch,
 |---|---|
 | `ox_doorlock` | `createDoor` export with the jobs as groups, found again by `name` in the `ox_doorlock` table. The calling resource must load `@oxmysql/lib/MySQL.lua` |
 | `rcore_doorlock` | `addDoor` export, one door per half, found again by position. rcore takes no job from another resource, so the door opens with `pin` until the server owner sets its access in `/doors` |
+| `kora_doorlock` | `createDoor` export with the jobs as groups, under an ID made from `name` (lowercased, characters other than letters, digits, `-` and `_` become `-`), found again with `getDoor`. It saves the door in its database; `ensure` tries again for up to 10 seconds while that database is still loading |
 | `qb-doorlock` | Not possible: it reads its doors from `qb-doorlock/configs/*.lua`. `ensure` returns `false, "doorlockConfigOnly"` and the resource ships a config file instead |
 
 | Provider | How `setLocked` finds and changes the door |
 |---|---|
 | `ox_doorlock` | `getDoorFromName` and `setDoorState` |
 | `rcore_doorlock` | Every door in `getSqlDoors` whose `label` is the name (what `ensure` gives it without a `label`), through `changeDoorState` |
+| `kora_doorlock` | `getDoor` with the name (a key in its own config) or the ID `ensure` made from it, then `setDoorState`, which also changes a door linked to it |
 | `qb-doorlock` | The name is the door's key in its configs. `qb-doorlock:server:updateState` with an online character standing in, since it takes changes only from a player; it can't report a name it doesn't have |
 
 Other `reason` values: `doorlockUnavailable` (no door lock started), `invalidDoor`, `databaseUnavailable`, `doorNotAdded`, `doorNotFound`, `doorNotChanged` and `noPlayers`.
@@ -411,7 +413,7 @@ The column's corner and its gap to the screen edges are `missionTracker` in zyke
 |---|---|
 | `wearOutfit(outfit)` | Puts `outfit.components` and `outfit.props` on the player without saving them, returns `worn` |
 | `restore()` | Puts the character's saved clothes back on from the appearance resource, returns `restored` |
-| `openWardrobe()` | Opens the appearance resource's menu of the player's saved outfits, returns `opened`; `illenium-appearance` and `onex-creation` through `illenium-appearance:client:openOutfitMenu`, `rcore_clothing` through `rcore_clothing:openChangingRoom`, `qb-clothing` through `qb-clothing:client:openOutfitMenu`, `false` for the others |
+| `openWardrobe()` | Opens the appearance resource's menu of the player's saved outfits, returns `opened`; `illenium-appearance` and `onex-creation` through `illenium-appearance:client:openOutfitMenu`, `rcore_clothing` through `rcore_clothing:openChangingRoom`, `kora_clothing` through its `OpenWardrobe` export, `qb-clothing` through `qb-clothing:client:openOutfitMenu`, `false` for the others |
 
 Each piece is `{id, drawable, texture?, collection?}`: `id` is the component id (0-11) or the prop anchor (0-7), and `drawable` -1 takes a prop off. With `collection` (such as `"mp_m_zyke_dden"`), `drawable` is the index inside that clothing collection, which stays the same whatever other clothing packs a server streams, where a global drawable number does not. `wearOutfit` changes nothing and returns `false` when a collection piece is not streamed for the player's ped.
 
@@ -420,6 +422,7 @@ Each piece is `{id, drawable, texture?, collection?}`: `id` is the component id 
 | `onex-creation` | `onex-creation:client:syncClothes` event, which reloads the saved appearance from the database |
 | `illenium-appearance` | `illenium-appearance:client:reloadSkin` event, which refuses while the player is dead, cuffed, falling or in a vehicle |
 | `rcore_clothing` | `rcore_clothing:reloadSkin` server event, which loads the saved skin from the database |
+| `kora_clothing` | its `reloadSkin` client export, which loads the saved skin from its server |
 | `qb-clothing` | `qb-clothes:loadPlayerSkin` server event |
 | `esx_skin` | `esx_skin:getPlayerSkin` callback, then `skinchanger:loadSkin` |
 
@@ -448,6 +451,7 @@ QBCore and Qbox have no drunk value a server can read: `qb-smallresources` and `
 | `pickle_xp` | Nothing, `Z.skills.register` adds missing categories |
 | `evolent_skills` | Every skill the resources use, in `Skills` in its `config.lua` |
 | `OT_skills` | Nothing when resources start with no player online, else the skills in its config |
+| `kora_skills` | Every skill the resources use, in `Config.skills` and `Config.skillOrder` in its `shared/config.lua` |
 | `devhub_skillTree` | A skill tree per skill, in `Config.SkillsCategory` and `Config.MaxLevel` |
 
 See [docs/skills.md](docs/skills.md) for every function and what each skills resource can answer.
@@ -571,8 +575,9 @@ Give `zyke_lib` its own bot when another bot or script already uses one: rate li
 | `mVehicle` | `AddTemporalVehicleClient` and `HasKeyClient` exports with a live vehicle; remove unavailable | `AddTemporalVehicle` and `HasKey` exports with a live vehicle; remove and key listing are unavailable |
 | `cd_garage` | `cd_garage:AddKeys` and `cd_garage:RemoveKeys` events, `DoesPlayerHaveKeys` and `GetKeysData` exports; `setLockState` uses its lock and unlock events | Give/remove send its client events; has and key listing bridge through the client; plates use `GetCorrectPlateFormat` |
 | `okokGarage` | `okokGarage:GiveKeys` and `okokGarage:RemoveKeys` server events; has unavailable | Give bridges through the client; remove triggers `okokGarage:RemoveKeys` without a key check; has and key listing are unavailable |
+| `kora_vehiclekeys` | `HasKeys`, which it registers under the `qb-vehiclekeys` name; give, remove and key listing unavailable, only its server grants keys | `giveKeys`, `hasKeys`, and `removeKeys` exports; keys last until the player leaves or it restarts, `giveKeys` is refused while its `Config.AllowTemporaryKeys` is off, `hasKeys` leaves out its job vehicles, removal leaves key items, and key listing is unavailable |
 
-jg-vehiclekeys provides the `qb-vehiclekeys` and `qbx_vehiclekeys` aliases, so auto-detection and an alias override both resolve to the JG adapter. Its `Config.KeyMode` decides between item and virtual keys and is not exposed, so its capabilities report neither `itemAccess` nor `identifierAccess`. Renewed-Vehiclekeys is supported with its default identifier keys; its `useKeyItem` item-key mode is not supported. Qbox and Quasar require a live vehicle for the operations marked above. Check `requiresVehicle` and `serverAuthoritative` before calling a provider outside a normal streamed-vehicle flow. Capability-only metadata such as `identifierAccess`, `itemAccess`, `liveMenu`, and `actionMaxDistance` is returned unchanged by `getCapabilities()`. mVehicle provides the `qbx_vehiclekeys` alias, which resolves to the mVehicle adapter. mVehicle, cd_garage, and okokGarage are detected after every dedicated key resource, and their built-in keys must be turned on in their own config. okokGarage is called with its default `okokGarage` event prefix, so a changed `Config.EventPrefix` is not supported.
+jg-vehiclekeys provides the `qb-vehiclekeys` and `qbx_vehiclekeys` aliases, so auto-detection and an alias override both resolve to the JG adapter. Its `Config.KeyMode` decides between item and virtual keys and is not exposed, so its capabilities report neither `itemAccess` nor `identifierAccess`. Renewed-Vehiclekeys is supported with its default identifier keys; its `useKeyItem` item-key mode is not supported. Qbox and Quasar require a live vehicle for the operations marked above. Check `requiresVehicle` and `serverAuthoritative` before calling a provider outside a normal streamed-vehicle flow. Capability-only metadata such as `identifierAccess`, `itemAccess`, `liveMenu`, and `actionMaxDistance` is returned unchanged by `getCapabilities()`. mVehicle provides the `qbx_vehiclekeys` alias, which resolves to the mVehicle adapter. kora_vehiclekeys provides the `qb-vehiclekeys` alias, which resolves to the Kora adapter. mVehicle, cd_garage, and okokGarage are detected after every dedicated key resource, and their built-in keys must be turned on in their own config. okokGarage is called with its default `okokGarage` event prefix, so a changed `Config.EventPrefix` is not supported.
 
 ### Adding a provider
 
@@ -612,6 +617,7 @@ A getter is not required to control a HUD. When available, it provides a better 
 | `sync-hud` | `ToggleHUD(visible)` | — |
 | `hex_hud_prem` | `HideHud(not visible)` | — |
 | `bablo-hud` | `ShowHud()` / `HideHud()` | `IsHudVisible()` |
+| `kora_hud` | `show()` / `hide()` | — |
 
 ## Loader
 

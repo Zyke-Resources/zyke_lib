@@ -55,20 +55,20 @@ return {
     gang = "auto",
 
     -- Fuel system (set to "none" if you don't need fuel management)
-    -- Options: "auto", "none", "ox_fuel", "LegacyFuel", "cdn-fuel", "lc_fuel", "rcore_fuel", "Renewed-Fuel", "lyre_fuel",
+    -- Options: "auto", "none", "ox_fuel", "kora_fuel", "LegacyFuel", "cdn-fuel", "lc_fuel", "rcore_fuel", "Renewed-Fuel", "lyre_fuel",
     -- "ps-fuel", "qb-fuel", "qs-fuelstations", "BigDaddy-Fuel", "esx-sna-fuel", "ti_fuel"
     fuel = "auto",
 
     -- Vehicle key system
     -- Options: "auto", "none", "zyke_vehiclekeys", "jg-vehiclekeys", "MrNewbVehicleKeys", "vehicles_keys", "mk_vehiclekeys",
-    -- "t1ger_keys", "qb-vehiclekeys", "qbx_vehiclekeys", "qs-vehiclekeys", "wasabi_carlock", "Renewed-Vehiclekeys", "mVehicle",
-    -- "cd_garage", "okokGarage"
+    -- "t1ger_keys", "kora_vehiclekeys", "qb-vehiclekeys", "qbx_vehiclekeys", "qs-vehiclekeys", "wasabi_carlock",
+    -- "Renewed-Vehiclekeys", "mVehicle", "cd_garage", "okokGarage"
     -- mVehicle, cd_garage and okokGarage are only used when no dedicated key resource runs, and their own keys have to be enabled
     vehicleKeys = "auto",
 
     -- Door lock system, used by resources that lock their doors to a job (set to "none" to add doors yourself)
     -- qb-doorlock can't take doors from another resource, resources ship a config file for it instead
-    -- Options: "auto", "none", "ox_doorlock", "rcore_doorlock", "qb-doorlock"
+    -- Options: "auto", "none", "ox_doorlock", "rcore_doorlock", "kora_doorlock", "qb-doorlock"
     doorlock = "auto",
 
     -- Death check system (set to "none" to use your framework's built-in death checks)
@@ -80,11 +80,12 @@ return {
     -- HUD system (set to "none" if you don't use a HUD resource)
     -- Options: "auto", "none", "jg-hud", "esx_hud", "wais-hudv6", "0r-hud-v3", "17mov_Hud",
     -- "izzy-hudv6", "vms_hud", "rhud", "envi-hud", "cx-hud", "tgiann-lumihud", "izzy-hudv7",
-    -- "hex_4_hud", "minimal-hud", "izzy-hudv5", "tgg-hud", "sync-hud", "hex_hud_prem", "bablo-hud"
+    -- "hex_4_hud", "minimal-hud", "izzy-hudv5", "tgg-hud", "sync-hud", "hex_hud_prem", "bablo-hud", "kora_hud"
     hud = "auto",
 
     -- Banking system (set to "none" if you don't use society banking)
-    -- Options: "auto", "none", "tgg-banking", "Renewed-Banking", "RxBanking", "okokBanking", "bablo-banking", "sky_banking", "kartik-banking", "lation_banking"
+    -- Options: "auto", "none", "tgg-banking", "Renewed-Banking", "RxBanking", "okokBanking", "bablo-banking", "sky_banking", "kartik-banking", "lation_banking",
+    -- "kora_banking"
     banking = "auto",
 
     -- Notification system (set to "none" to use your framework's built-in notifications)
@@ -94,15 +95,15 @@ return {
 
     -- Phone system, used for phone numbers and texts (set to "none" to only use your framework's phone numbers)
     -- Phones are never waited for, the library follows them as they start & stop
-    -- Options: "auto", "none", "sd-phone", "lb-phone", "yseries", "okokPhone", "roadphone", "gksphone",
+    -- Options: "auto", "none", "kora_phone", "sd-phone", "lb-phone", "yseries", "okokPhone", "roadphone", "gksphone",
     -- "qs-smartphone-pro", "qs-smartphone", "high-phone", "17mov_Phone", "npwd"
     phone = "auto",
 
     -- Dispatch system, used for police alerts (set to "none" to send them as a notification & a map blip instead)
     -- Dispatches are never waited for, the library follows them as they start & stop
     -- Options: "auto", "none", "cd_dispatch3d", "ps-dispatch", "cd_dispatch", "qs-dispatch", "rcore_dispatch",
-    -- "core_dispatch", "tk_dispatch", "codem-dispatchv2", "fd_dispatch", "linden_outlawalert", "origen_police",
-    -- "redutzu-mdt", "wasabi_mdt", "p_mdt", "bub-mdt", "lb-tablet"
+    -- "core_dispatch", "tk_dispatch", "codem-dispatchv2", "fd_dispatch", "linden_outlawalert", "kora_dispatch",
+    -- "origen_police", "redutzu-mdt", "wasabi_mdt", "p_mdt", "bub-mdt", "lb-tablet"
     dispatch = "auto",
 
     -- Progressbar system
@@ -125,12 +126,12 @@ return {
 
     -- Appearance system, which keeps each character's saved clothes, used to put them back on after a work outfit
     -- (set to "none" if you don't run one, work outfits then stay on until the player changes)
-    -- Options: "auto", "none", "onex-creation", "illenium-appearance", "rcore_clothing", "qb-clothing", "esx_skin"
+    -- Options: "auto", "none", "onex-creation", "illenium-appearance", "rcore_clothing", "kora_clothing", "qb-clothing", "esx_skin"
     appearance = "auto",
 
     -- Time sync system, which keeps the server's clock, read for the time of day on the server
     -- (set to "none" if you don't run one, resources then fall back to a player's own clock)
-    -- Options: "auto", "none", "cd_easytime", "qb-weathersync", "av_weather"
+    -- Options: "auto", "none", "cd_easytime", "kora_weathersync", "qb-weathersync", "av_weather"
     time = "auto",
 
     -- Status system, which keeps needs such as hunger, thirst, stress and drunk, read on the server
@@ -140,6 +141,6 @@ return {
 
     -- Skills system, which keeps players' XP and levels in skills such as lockpicking, read and changed by resources
     -- that reward XP or need a level (set to "none" if you don't run one, levels then never hold anything back)
-    -- Options: "auto", "none", "pickle_xp", "evolent_skills", "OT_skills", "devhub_skillTree"
+    -- Options: "auto", "none", "pickle_xp", "evolent_skills", "OT_skills", "kora_skills", "devhub_skillTree"
     skills = "auto",
 }
