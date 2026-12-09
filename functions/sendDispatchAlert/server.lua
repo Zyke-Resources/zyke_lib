@@ -363,6 +363,18 @@ local sends = {
         -- False when it rejects the call
         return call ~= nil and call ~= false
     end,
+    ["wasabi_mdt"] = function(alert)
+        -- It reaches its configured departments and leaves the priority at its default, its docs don't say which end is urgent
+        local dispatch = exports["wasabi_mdt"]:CreateDispatch({
+            title = alert.title,
+            description = alert.description,
+            coords = alert.coords,
+            code = alert.code,
+        })
+
+        -- False when its dispatch module is unavailable
+        return dispatch ~= nil and dispatch ~= false
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {

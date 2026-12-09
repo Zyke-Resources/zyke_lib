@@ -22,6 +22,7 @@ local systems = {
     "linden_outlawalert",
     "origen_police",
     "redutzu-mdt",
+    "wasabi_mdt",
     "lb-tablet",
 }
 
