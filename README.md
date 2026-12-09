@@ -39,6 +39,7 @@ Please be aware that heavily modified servers may cause our library to struggle 
 
 -   ox_target
 -   qb-target
+-   kora_target
 -   We are now using a most-fitting approach for our releases, which means some features may require a target system if it fits the best
 
 ## Dependencies
@@ -165,7 +166,7 @@ Each system supports the following values:
 |---|---|
 | `framework` | `"auto"`, `"es_extended"`, `"kora_core"`, `"qbx_core"`, `"qb-core"` |
 | `inventory` | `"auto"`, `"qs-inventory"`, `"ox_inventory"`, `"tgiann-inventory"`, `"codem-inventory"`, `"core_inventory"`, `"one_inventory"`, `"kora_inventory"` |
-| `target` | `"auto"`, `"ox_target"`, `"qb-target"` |
+| `target` | `"auto"`, `"kora_target"`, `"ox_target"`, `"qb-target"` |
 
 **Optional** (can be set to `"none"`):
 

@@ -1,6 +1,8 @@
 local awaitSystemStarting, override, awaitAnySystemStarting = ...
 
+-- Ahead of qb-target, which kora_target also answers to
 local systems = {
+    {fileName = "kora_target", variable = "KORA"},
     {fileName = "ox_target", variable = "OX"},
     {fileName = "qb-target", variable = "QB"},
 }

@@ -35,7 +35,7 @@ return {
     inventory = "auto",
 
     -- Your targeting system
-    -- Options: "auto", "ox_target", "qb-target"
+    -- Options: "auto", "kora_target", "ox_target", "qb-target"
     target = "auto",
 
     ---========================================---

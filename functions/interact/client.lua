@@ -20,7 +20,7 @@ Functions.interact = {}
 ---@field canInteract? fun(ctx: InteractionContext): boolean? @ Hidden while it returns false
 ---@field onSelect? fun(ctx: InteractionContext): boolean? @ May yield. Returning false says the action was refused, which shakes the point where a system can
 ---@field options? InteractionOption[] @ Opens as a submenu, listed with its parent's label where a system has no menus
----@field extras? table<string, table> @ Raw option fields by system: "ox_target", "qb-target" or "sleepless_interact"
+---@field extras? table<string, table> @ Raw option fields by system: "ox_target", "qb-target", "kora_target" or "sleepless_interact"
 
 ---@class InteractionSpot
 ---@field id? string @ Stable within the interaction, defaults to its index
@@ -638,10 +638,12 @@ local function createOxOptions(registration, nodes, distance, options)
 end
 
 -- qb-target has no menus and keeps one option per label, so options sharing a label become one that runs whichever applies
+-- kora_target has no menus either and takes the same options
 ---@param registration InteractionRegistration
+---@param system "qb-target" | "kora_target" @ Whose extras apply
 ---@return table[] options
 ---@return string[] labels
-local function createQbOptions(registration)
+local function createQbOptions(registration, system)
     local leaves = flattenBranches(createBranches(registration.nodes, nil, createStaticContext(registration), false))
     local options, labels, byLabel = {}, {}, {}
 
@@ -677,7 +679,7 @@ local function createQbOptions(registration)
                     local index = findApplying(entity)
                     if (index) then group[index].select(entity) end
                 end,
-            }, leaf.node.extras and leaf.node.extras["qb-target"])
+            }, leaf.node.extras and leaf.node.extras[system])
         end
 
         group[#group + 1] = {check = createTargetCheck(registration, leaf.node), select = createTargetSelect(registration, leaf.node)}
@@ -686,7 +688,7 @@ local function createQbOptions(registration)
     return options, labels
 end
 
----@type table<string, {system: string, kind: string, names: string[], options: table, entity?: integer, zone?: string | integer, models?: (string | integer)[]}>
+---@type table<string, {system: string, kind: string, names: string[], options: table, entity?: integer, zone?: string | integer, models?: (string | integer)[], koraId?: integer, attachedIds?: table<integer, integer>, distance?: number}>
 local targets = {}
 
 local oxGlobals = {vehicle = "GlobalVehicle", ped = "GlobalPed", player = "GlobalPlayer", object = "GlobalObject"}
@@ -735,7 +737,7 @@ end
 
 ---@param registration InteractionRegistration
 local function addQbTarget(registration)
-    local options, labels = createQbOptions(registration)
+    local options, labels = createQbOptions(registration, "qb-target")
     local parameters = {options = options, distance = registration.targetDistance or registration.reach}
     local target = {system = "QB", names = labels, options = parameters}
 
@@ -779,6 +781,50 @@ local function addQbTarget(registration)
     targets[registration.id] = target
 end
 
+-- kora_target calls onSelect with the entity first, as qb-target calls action, and keeps a registration id per add
+---@param registration InteractionRegistration
+local function addKoraTarget(registration)
+    local options, labels = createQbOptions(registration, "kora_target")
+    local distance = registration.targetDistance or registration.reach
+    local target = {system = "KORA", names = labels, options = options, distance = distance, attachedIds = {}}
+
+    for i = 1, #options do
+        options[i].onSelect, options[i].action = options[i].action, nil
+    end
+
+    if (registration.entity) then
+        if (not DoesEntityExist(registration.entity)) then return end
+
+        target.kind, target.entity = "entity", registration.entity
+        target.koraId = exports["kora_target"]:addEntity(registration.entity, options, distance)
+    elseif (registration.scope == "model") then
+        target.kind, target.models = "model", registration.models
+        target.koraId = exports["kora_target"]:addModel(registration.models, options, distance)
+    elseif (registration.scope) then
+        -- The same four scopes as kora_target's global types
+        target.kind = registration.scope
+        target.koraId = exports["kora_target"]:addGlobalType(registration.scope, options, distance)
+    else
+        local zone = registration.zone or {}
+        local coords = registration.coords
+        if (not coords) then return end
+        if (zone.offset) then coords = coords + zone.offset end
+
+        target.kind = "zone"
+
+        if (zone.size) then
+            target.koraId = exports["kora_target"]:addBoxZone({coords = coords, size = zone.size, rotation = zone.rotation or 0.0, debug = zone.debug, options = options})
+        else
+            target.koraId = exports["kora_target"]:addSphereZone({coords = coords, radius = zone.radius or 0.75, debug = zone.debug, options = options})
+        end
+    end
+
+    -- Without its id a removal would take every resource's options off the entity or model
+    if (not target.koraId) then return end
+
+    targets[registration.id] = target
+end
+
 ---@param id string
 local function removeTarget(id)
     local target = targets[id]
@@ -789,12 +835,22 @@ local function removeTarget(id)
     for attached in pairs(attachedParents[id] or {}) do
         if (target.system == "OX") then
             exports["ox_target"]:removeLocalEntity(attached, target.names)
+        elseif (target.system == "KORA") then
+            if (target.attachedIds[attached]) then exports["kora_target"]:removeEntity(attached, target.attachedIds[attached]) end
         else
             exports["qb-target"]:RemoveTargetEntity(attached, target.names)
         end
     end
 
     attachedParents[id] = nil
+
+    if (target.system == "KORA") then
+        if (target.kind == "entity") then return exports["kora_target"]:removeEntity(target.entity, target.koraId) end
+        if (target.kind == "model") then return exports["kora_target"]:removeModel(target.models, target.koraId) end
+        if (target.kind == "zone") then return exports["kora_target"]:removeZone(target.koraId) end
+
+        return exports["kora_target"]:removeGlobalType(target.kind, target.koraId)
+    end
 
     if (target.system == "OX") then
         if (target.kind == "entity") then return exports["ox_target"]:removeLocalEntity(target.entity, target.names) end
@@ -840,6 +896,10 @@ local function syncAttachedTargets()
 
                     if (target.system == "OX") then
                         exports["ox_target"]:removeLocalEntity(attached, target.names)
+                    elseif (target.system == "KORA") then
+                        if (target.attachedIds[attached]) then exports["kora_target"]:removeEntity(attached, target.attachedIds[attached]) end
+
+                        target.attachedIds[attached] = nil
                     else
                         exports["qb-target"]:RemoveTargetEntity(attached, target.names)
                     end
@@ -850,6 +910,8 @@ local function syncAttachedTargets()
                 if (not parents[attached]) then
                     if (target.system == "OX") then
                         exports["ox_target"]:addLocalEntity(attached, target.options)
+                    elseif (target.system == "KORA") then
+                        target.attachedIds[attached] = exports["kora_target"]:addEntity(attached, target.options, target.distance)
                     else
                         exports["qb-target"]:AddTargetEntity(attached, target.options)
                     end
@@ -868,6 +930,7 @@ backends.target = {
         removeTarget(registration.id)
 
         if (Target == "QB") then return addQbTarget(registration) end
+        if (Target == "KORA") then return addKoraTarget(registration) end
 
         addOxTarget(registration)
     end,

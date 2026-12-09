@@ -6,7 +6,7 @@
 | --- | --- |
 | The library's interaction points | A point in the world at each spot, used with the interact key |
 | `sleepless_interact` | Its own prompt, placed at each spot |
-| `ox_target` / `qb-target` | The options in the target menu of the entity or zone |
+| `ox_target` / `qb-target` / `kora_target` | The options in the target menu of the entity or zone |
 
 The resource code is the same for all of them. A new interaction system is a new backend in `functions/interact/client.lua`; no resource has to change for it.
 
@@ -176,7 +176,7 @@ Target menus have no spots: they list an option when the player is in reach of a
 | `canInteract` | Function `(ctx)`; the option is hidden while it returns false. Must not yield |
 | `onSelect` | Function `(ctx)`; may yield. Return `false` when the action was refused, which shakes the point where a system can |
 | `options` | Options that open as a submenu. Listed with the parent's label where a system has no menus |
-| `extras` | Raw option fields for one system, keyed `"ox_target"`, `"qb-target"` or `"sleepless_interact"` |
+| `extras` | Raw option fields for one system, keyed `"ox_target"`, `"qb-target"`, `"kora_target"` or `"sleepless_interact"` |
 
 Both functions get one context table:
 
