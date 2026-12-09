@@ -40,6 +40,34 @@ local function getPickleNextLevelXp(skill, level)
     return xp
 end
 
+-- evolent_skills keeps its skills only in its config.lua, which it ships to both sides
+---@param skill string
+---@return {label: string, baseXp: number, nextLevelMultiplier: number, maxLevel: integer}? settings
+local function getEvolentSkill(skill)
+    local chunk = LoadResourceFile("evolent_skills", "config.lua")
+    local func = chunk and load(chunk, "@@evolent_skills/config.lua")
+    local config = func and func()
+    local skills = type(config) == "table" and config.Skills
+
+    return type(skills) == "table" and skills[skill] or nil
+end
+
+-- evolent_skills ends level 1 at baseXp and each next level at the last one's XP times nextLevelMultiplier, rounded up
+---@param skill string
+---@param level integer
+---@return number? xp @ nil at the highest level or for a skill evolent_skills does not have
+local function getEvolentNextLevelXp(skill, level)
+    local settings = getEvolentSkill(skill)
+    if (not settings or level < 1 or level >= settings.maxLevel) then return nil end
+
+    local xp = settings.baseXp
+    for _ = 2, level do
+        xp = math.ceil(xp * settings.nextLevelMultiplier)
+    end
+
+    return xp
+end
+
 ---@return boolean available
 function Functions.skills.isAvailable()
     return SkillsSystem ~= nil and GetResourceState(SkillsSystem) == "started"
@@ -51,8 +79,11 @@ end
 function Functions.skills.getXp(plyId, skill)
     if (not isValidSkill(skill) or not Functions.skills.isAvailable()) then return nil end
 
-    -- pickle_xp has no server export for a player's XP
+    if (SkillsSystem == "evolent_skills") then
+        return tonumber(exports["evolent_skills"]:getSkillXp(plyId, skill))
+    end
 
+    -- pickle_xp has no server export for a player's XP
     return nil
 end
 
@@ -64,6 +95,8 @@ function Functions.skills.getLevel(plyId, skill)
 
     if (SkillsSystem == "pickle_xp") then
         return tonumber(exports["pickle_xp"]:GetPlayerLevel(plyId, skill))
+    elseif (SkillsSystem == "evolent_skills") then
+        return tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill))
     end
 
     return nil
@@ -85,13 +118,18 @@ end
 ---@param plyId PlayerId
 ---@param skill string
 ---@param amount integer
----@return boolean sent @ false without a skills system, or for an invalid skill or amount
+---@return boolean sent @ false without a skills system, for an invalid skill or amount, or when the skills system can not take it yet
 function Functions.skills.addXp(plyId, skill, amount)
     local xp = toAmount(amount)
     if (not xp or not isValidSkill(skill) or not Functions.skills.isAvailable()) then return false end
 
     if (SkillsSystem == "pickle_xp") then
         exports["pickle_xp"]:AddPlayerXP(plyId, skill, xp)
+    elseif (SkillsSystem == "evolent_skills") then
+        -- It throws an error for a player it has not loaded yet, whose level it reads as 0
+        if ((tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill)) or 0) < 1) then return false end
+
+        exports["evolent_skills"]:addXp(plyId, skill, xp)
     end
 
     return true
@@ -100,13 +138,18 @@ end
 ---@param plyId PlayerId
 ---@param skill string
 ---@param amount integer
----@return boolean sent @ false without a skills system, or for an invalid skill or amount
+---@return boolean sent @ false without a skills system, for an invalid skill or amount, or when the skills system can not take it yet
 function Functions.skills.removeXp(plyId, skill, amount)
     local xp = toAmount(amount)
     if (not xp or not isValidSkill(skill) or not Functions.skills.isAvailable()) then return false end
 
     if (SkillsSystem == "pickle_xp") then
         exports["pickle_xp"]:RemovePlayerXP(plyId, skill, xp)
+    elseif (SkillsSystem == "evolent_skills") then
+        -- It throws an error for a player it has not loaded yet, whose level it reads as 0
+        if ((tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill)) or 0) < 1) then return false end
+
+        exports["evolent_skills"]:removeXp(plyId, skill, xp)
     end
 
     return true
@@ -123,6 +166,10 @@ function Functions.skills.getLabel(skill)
         local category = type(categories) == "table" and categories[skill]
 
         return type(category) == "table" and category.label or nil
+    elseif (SkillsSystem == "evolent_skills") then
+        local settings = getEvolentSkill(skill)
+
+        return settings and settings.label
     end
 
     return nil
@@ -139,6 +186,11 @@ function Functions.skills.getNextLevelXp(plyId, skill)
         if (not level) then return nil end
 
         return getPickleNextLevelXp(skill, level)
+    elseif (SkillsSystem == "evolent_skills") then
+        local level = tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill))
+        if (not level) then return nil end
+
+        return getEvolentNextLevelXp(skill, level)
     end
 
     return nil
@@ -157,6 +209,12 @@ local function registerSkill(skill, definition)
         exports["pickle_xp"]:RegisterXPCategory(skill, definition.label, settings.xpStart or 1000, settings.xpFactor or 0.2, settings.maxLevel or definition.maxLevel or 10)
 
         return true
+    elseif (SkillsSystem == "evolent_skills") then
+        if (getEvolentSkill(skill)) then return true end
+
+        print(("^3[zyke_lib] %s uses the skill '%s', which evolent_skills only takes from Skills in its config.lua. Add it there^7"):format(ResName, skill))
+
+        return false
     end
 
     return false

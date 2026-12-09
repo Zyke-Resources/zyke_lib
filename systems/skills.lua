@@ -8,6 +8,7 @@ end
 
 local systems = {
     {fileName = "pickle_xp", variable = "pickle_xp"},
+    {fileName = "evolent_skills", variable = "evolent_skills"},
 }
 
 if (override ~= "auto") then

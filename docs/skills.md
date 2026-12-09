@@ -31,7 +31,7 @@ Detection is automatic. To pin a skills resource or disable the bridge, set `ski
 - `"<resource name>"` -- use only that resource.
 - `"none"` -- skip skills resources: every level check passes and XP calls do nothing.
 
-Auto-detection order: `pickle_xp`.
+Auto-detection order: `pickle_xp`, `evolent_skills`.
 
 Each skill a resource uses has to exist in the skills resource under the same name. Some take it from `Z.skills.register`, others only from their own config; see [Providers](#providers) for what the server owner adds by hand.
 
@@ -103,7 +103,7 @@ local xp = Z.skills.getXp("lockpicking")
 
 ### `Z.skills.addXp(plyId, skill, amount)` (server)
 
-Adds XP. `amount` is rounded down and has to be above 0. Returns `true` when the call was passed to the skills resource, `false` without one or for an invalid skill or amount. The skills resource has the last word: it may cap the amount, or refuse a skill it does not have.
+Adds XP. `amount` is rounded down and has to be above 0. Returns `true` when the call was passed to the skills resource, `false` without one, for an invalid skill or amount, or when the skills resource can not take it for this player yet. The skills resource has the last word: it may cap the amount, or refuse a skill it does not have.
 
 XP is only changed on the server. Reward it where the server has checked the action, never on a client's word.
 
@@ -169,6 +169,7 @@ Z.skills.register("lockpicking", {
 | Resource | Levels | Server reads | Client reads | Label | Next level XP | Register | XP down |
 |---|---|---|---|---|---|---|---|
 | `pickle_xp` | Per skill, from 1 | Level (no XP) | XP, level | Both sides | Both sides | Yes | Yes, levels too |
+| `evolent_skills` | Per skill, from 1 | XP, level | XP, level | Both sides | Both sides | No, config only | Yes, levels too |
 
 ### pickle_xp
 
@@ -176,6 +177,13 @@ Z.skills.register("lockpicking", {
 - The server has no export for a player's XP, so `Z.skills.getXp` returns `nil` there. The client answers it.
 - Levels start at 1. XP stops at the highest level's XP.
 - A player's XP is loaded when their client starts pickle_xp. XP added or removed before that replaces the player's saved XP in the skill.
+
+### evolent_skills
+
+- Skills only come from `Skills` in evolent_skills's `config.lua`. The server owner adds every skill the resources use there, with `label`, `baseXp`, `nextLevelMultiplier`, `maxLevel`, `icon` and `color`, and restarts evolent_skills. `Z.skills.register` adds nothing: it returns `true` when the skill is in that config and prints a console warning naming the skill when it is not.
+- A skill missing from its config makes evolent_skills print a warning on every call, and reads return `nil`.
+- Levels start at 1. A player it has not loaded yet reads as level 0 and XP 0. Their XP is not passed on, since evolent_skills throws an error for it, and `addXp` and `removeXp` return `false`. It loads a player when their character loads.
+- Client reads ask the server, so they wait for an answer. Call them from a thread, not every frame.
 
 ---
 

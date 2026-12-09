@@ -21,6 +21,34 @@ local function getPickleNextLevelXp(skill, level)
     return xp
 end
 
+-- evolent_skills keeps its skills only in its config.lua, which it ships to both sides
+---@param skill string
+---@return {label: string, baseXp: number, nextLevelMultiplier: number, maxLevel: integer}? settings
+local function getEvolentSkill(skill)
+    local chunk = LoadResourceFile("evolent_skills", "config.lua")
+    local func = chunk and load(chunk, "@@evolent_skills/config.lua")
+    local config = func and func()
+    local skills = type(config) == "table" and config.Skills
+
+    return type(skills) == "table" and skills[skill] or nil
+end
+
+-- evolent_skills ends level 1 at baseXp and each next level at the last one's XP times nextLevelMultiplier, rounded up
+---@param skill string
+---@param level integer
+---@return number? xp @ nil at the highest level or for a skill evolent_skills does not have
+local function getEvolentNextLevelXp(skill, level)
+    local settings = getEvolentSkill(skill)
+    if (not settings or level < 1 or level >= settings.maxLevel) then return nil end
+
+    local xp = settings.baseXp
+    for _ = 2, level do
+        xp = math.ceil(xp * settings.nextLevelMultiplier)
+    end
+
+    return xp
+end
+
 ---@return boolean available
 function Functions.skills.isAvailable()
     return SkillsSystem ~= nil and GetResourceState(SkillsSystem) == "started"
@@ -33,6 +61,8 @@ function Functions.skills.getXp(skill)
 
     if (SkillsSystem == "pickle_xp") then
         return tonumber(exports["pickle_xp"]:GetXP(skill))
+    elseif (SkillsSystem == "evolent_skills") then
+        return tonumber(exports["evolent_skills"]:getSkillXp(skill))
     end
 
     return nil
@@ -45,6 +75,8 @@ function Functions.skills.getLevel(skill)
 
     if (SkillsSystem == "pickle_xp") then
         return tonumber(exports["pickle_xp"]:GetLevel(skill))
+    elseif (SkillsSystem == "evolent_skills") then
+        return tonumber(exports["evolent_skills"]:getSkillLevel(skill))
     end
 
     return nil
@@ -73,6 +105,10 @@ function Functions.skills.getLabel(skill)
         local category = type(categories) == "table" and categories[skill]
 
         return type(category) == "table" and category.label or nil
+    elseif (SkillsSystem == "evolent_skills") then
+        local settings = getEvolentSkill(skill)
+
+        return settings and settings.label
     end
 
     return nil
@@ -88,6 +124,11 @@ function Functions.skills.getNextLevelXp(skill)
         if (not level) then return nil end
 
         return getPickleNextLevelXp(skill, level)
+    elseif (SkillsSystem == "evolent_skills") then
+        local level = tonumber(exports["evolent_skills"]:getSkillLevel(skill))
+        if (not level) then return nil end
+
+        return getEvolentNextLevelXp(skill, level)
     end
 
     return nil

@@ -130,6 +130,6 @@ return {
 
     -- Skills system, which keeps players' XP and levels in skills such as lockpicking, read and changed by resources
     -- that reward XP or need a level (set to "none" if you don't run one, levels then never hold anything back)
-    -- Options: "auto", "none", "pickle_xp"
+    -- Options: "auto", "none", "pickle_xp", "evolent_skills"
     skills = "auto",
 }
