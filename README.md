@@ -140,6 +140,24 @@ On a Qbox server `"auto"` selects `"qbx_core"`. Set `framework = "qb-core"` (or 
 
 kora_core answers to `qb-core`, so `"auto"` selects `"kora_core"` on a Kora server, and the `"qb-core"` override does too: the QBCore branches read `players` and `player_vehicles` as QBCore keeps them, which Kora does not.
 
+A resource that needs the framework's tables or its needs should not compare `Framework` values, which breaks on every framework it did not list. `Z.getFrameworkSchema()` (shared) says where they are:
+
+| Field | What it holds |
+| --- | --- |
+| `characters` | `table`, `identifier` (column), `name` (SQL expression for the full name), `active` (SQL condition a character that was not deleted meets, nil where deleting removes the row) |
+| `vehicles` | `table`, `plate`, `owner` and `properties` (columns, the properties as JSON), `model` (SQL expression), `garage` (column, nil where the framework keeps none), `stored` (SQL condition a stored vehicle meets), `active` (as for characters) |
+| `needsInMetadata` | `true` when hunger, thirst and stress are player metadata: `Z.getPlayerData().metadata` on the client, written on the server with `Z.setPlayerMetadata(player, key, value)` |
+
+```lua
+local schema = Z.getFrameworkSchema()
+local vehicles = schema.vehicles
+local query = ("SELECT `%s` AS `plate`, %s AS `model` FROM `%s` WHERE `%s` = ?"):format(vehicles.plate, vehicles.model, vehicles.table, vehicles.owner)
+
+if (vehicles.active) then query = query .. " AND " .. vehicles.active end
+```
+
+It is nil before the framework is known and for a framework the library does not support. Kora keeps the QBCore table names with other columns: the vehicle's `state` is `'out'`, `'garaged'` or `'impounded'` where QBCore stores 0, 1 or 2, the garage is in `garage_id`, the model is in `model` and `vehicle`, and characters and vehicles are kept with `deleted_at` set when they are deleted.
+
 ### Gang
 
 Currently unused
