@@ -34,7 +34,7 @@ Detection is automatic. To pin a dispatch or disable the bridge, set `dispatch` 
 
 Dispatches are never waited for at startup. The bridge follows dispatch resources as they start and stop, so a dispatch started later takes over, and the next one (or the fallback) takes over when it stops.
 
-Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `lb-tablet`.
+Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `linden_outlawalert`, `lb-tablet`.
 
 - `cd_dispatch3d` comes first because it also answers the alerts of the dispatches it replaces (ps-dispatch, cd_dispatch, lb-tablet, rcore_dispatch).
 - `lb-tablet` comes last because servers often run it for its other apps beside another dispatch.
@@ -102,6 +102,7 @@ Players whose job is off duty are skipped. ESX jobs without a duty state count a
 | tk_dispatch | Server export `addCall` | Jobs must be in its `Config.Dispatch` | official docs |
 | codem-dispatchv2 | Server export `SendDispatchAlert` | Title and description are joined into its single text | official docs |
 | fd_dispatch | Server export `addAlert` | Jobs must be in its `allowedGroups`. With `radius`, it hides the sprite and places the blip at a random spot inside the radius. No sound setting. The street is left empty, the server cannot read street names | official docs |
+| linden_outlawalert | Server event `wf-alerts:svNotify` | ESX only, it matches the job names on its client. `priority = 1` shows as its officer-down style. The notification shows for 10 seconds and the blip fades out over about 50, `blip.duration` is not used. No radius, flash or sound setting, it plays its sound for every alert | source on GitHub (2.7.1, Nov 2021) |
 | lb-tablet | Server export `AddDispatch` | Jobs reach every MDT whose default permissions hold them. The location label is the title | official docs |
 
 ### ps-dispatch

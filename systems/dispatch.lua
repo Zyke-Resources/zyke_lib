@@ -18,6 +18,7 @@ local systems = {
     "tk_dispatch",
     "codem-dispatchv2",
     "fd_dispatch",
+    "linden_outlawalert",
     "lb-tablet",
 }
 

@@ -306,6 +306,28 @@ local sends = {
 
         return added == true
     end,
+    ["linden_outlawalert"] = function(alert)
+        local blip = alert.blip
+
+        -- length is the milliseconds the notification shows, its blip fades out over about five times as long
+        TriggerEvent("wf-alerts:svNotify", {
+            coords = alert.coords,
+            dispatchData = {
+                displayCode = alert.code or "",
+                description = alert.title,
+                isImportant = isUrgent(alert) and 1 or 0,
+                recipientList = alert.jobs,
+                length = 10000,
+                infoM = alert.description and "fa-info-circle" or nil,
+                info = alert.description,
+                blipSprite = blip.sprite,
+                blipColour = blip.colour,
+                blipScale = blip.scale,
+            },
+        })
+
+        return true
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {
