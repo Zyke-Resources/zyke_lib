@@ -345,6 +345,24 @@ local sends = {
 
         return true
     end,
+    ["redutzu-mdt"] = function(alert)
+        -- Its alert type, which servers can style in its config, also merges a call into an open one of the same type nearby
+        local alertType = alert.title:lower():gsub("[^%w]+", "_")
+
+        -- It requires a code, this is the one its docs use when there is none
+        local call = exports["redutzu-mdt"]:CreateDispatchCall({
+            type = alertType,
+            code = alert.code or "10-00",
+            priority = getPriorityName(alert),
+            title = alert.title,
+            description = alert.description,
+            coords = alert.coords,
+            jobs = alert.jobs,
+        })
+
+        -- False when it rejects the call
+        return call ~= nil and call ~= false
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {

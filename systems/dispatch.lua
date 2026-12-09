@@ -21,6 +21,7 @@ local systems = {
     "fd_dispatch",
     "linden_outlawalert",
     "origen_police",
+    "redutzu-mdt",
     "lb-tablet",
 }
 
