@@ -9,6 +9,10 @@ function Functions.getPlayerData()
         local player = QB.Functions.GetPlayerData()
 
         return player
+    elseif (Framework == "QBX") then
+        local player = exports["qbx_core"]:GetPlayerData()
+
+        return player
     end
 
     return nil

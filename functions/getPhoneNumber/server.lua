@@ -104,7 +104,7 @@ end
 ---@return string? phoneNumber
 ---@return string? reason
 local function readFramework(identifier, player)
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         player = player or Functions.getOfflinePlayer(identifier)
 
         local charinfo = player and player.PlayerData.charinfo

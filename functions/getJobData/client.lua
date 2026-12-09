@@ -7,6 +7,8 @@ function Functions.getJobData(jobName)
         return Functions.callback.await(ResName .. ":GetJobData", jobName)
     elseif (Framework == "QB") then
         _job = QB.Shared.Jobs[jobName]
+    elseif (Framework == "QBX") then
+        _job = exports["qbx_core"]:GetJob(jobName)
     end
 
     if (not _job) then return nil end

@@ -14,11 +14,17 @@ function Functions.getGangData(gangName)
         return gangData
     elseif (Framework == "QB") then
         gang = QB.Shared.Gangs[gangName]
+    elseif (Framework == "QBX") then
+        gang = exports["qbx_core"]:GetGang(gangName)
     end
 
     if (not gang) then return nil end
 
-    return Formatting.formatGang(gang)
+    -- A gang does not carry its own name, it is the key the gang is listed under
+    local formatted = Formatting.formatGang(gang)
+    if (formatted) then formatted.name = gangName end
+
+    return formatted
 end
 
 return Functions.getGangData

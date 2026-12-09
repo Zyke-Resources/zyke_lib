@@ -6,7 +6,7 @@ function Functions.getIdentifier(player)
     if (not player) then return nil end
 
     if (Framework == "ESX") then return player.identifier end
-    if (Framework == "QB") then return player.PlayerData.citizenid end
+    if (Framework == "QB" or Framework == "QBX") then return player.PlayerData.citizenid end
 
     return nil
 end

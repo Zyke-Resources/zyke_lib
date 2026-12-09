@@ -7,6 +7,8 @@ function Functions.getJobData(jobName)
         _job = ESX.GetJobs()[jobName]
     elseif (Framework == "QB") then
         _job = QB.Shared.Jobs[jobName]
+    elseif (Framework == "QBX") then
+        _job = exports["qbx_core"]:GetJob(jobName)
     end
 
     if (not _job) then return nil end

@@ -9,7 +9,12 @@ function Functions.jailPlayer(plyId, minutes, reason)
         if (not player) then return false end
 
         -- qb-prison counts minutes and only lets qb-policejob's client event send a player in
-        player.Functions.SetMetaData("injail", minutes)
+        if (Framework == "QBX") then
+            exports["qbx_core"]:SetMetadata(plyId, "injail", minutes)
+        else
+            player.Functions.SetMetaData("injail", minutes)
+        end
+
         TriggerClientEvent("police:client:SendToJail", plyId, minutes)
 
         return true

@@ -63,6 +63,17 @@ local function lookupFramework(phoneNumber)
         return identifier, nil
     end
 
+    if (Framework == "QBX") then
+        local player = exports["qbx_core"]:GetPlayerByPhone(phoneNumber)
+        if (player) then return player.PlayerData.citizenid, player.PlayerData.source end
+        if (not MySQL) then return nil, nil, "offlineUnsupported" end
+
+        local identifier = MySQL.scalar.await("SELECT citizenid FROM players WHERE JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.phone')) = ? LIMIT 1", {phoneNumber})
+        if (not identifier) then return nil, nil, "noNumber" end
+
+        return identifier, nil
+    end
+
     if (Framework == "ESX") then
         -- es_extended keeps no number, users.phone_number only exists when a phone resource added it
         if (not Functions.hasDatabaseColumn("users", "phone_number")) then return nil, nil, "noPhoneSystem" end

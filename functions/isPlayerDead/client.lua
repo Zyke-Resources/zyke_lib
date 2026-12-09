@@ -27,7 +27,7 @@ function Functions.isPlayerDead()
     end
 
     if (Framework == "ESX") then return IsEntityDead(PlayerPedId()) end
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         local player = Functions.getPlayerData()
         if (not player) then return false end
 

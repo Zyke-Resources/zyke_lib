@@ -2,7 +2,7 @@
 ---@diagnostic disable-next-line: duplicate-set-field
 function Functions.getIdentifier()
     if (Framework == "ESX") then return Functions.getPlayerData().identifier end
-    if (Framework == "QB") then return Functions.getPlayerData().citizenid end
+    if (Framework == "QB" or Framework == "QBX") then return Functions.getPlayerData().citizenid end
 
     return nil
 end

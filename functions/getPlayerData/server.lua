@@ -9,9 +9,11 @@ function Functions.getPlayerData(player)
     if (dataType == "string") then
         if (Framework == "ESX") then return ESX.GetPlayerFromIdentifier(player) end
         if (Framework == "QB") then return QB.Functions.GetPlayerByCitizenId(player) end
+        if (Framework == "QBX") then return exports["qbx_core"]:GetPlayerByCitizenId(player) end
     elseif (dataType == "number" or dataType == "integer") then
         if (Framework == "ESX") then return ESX.GetPlayerFromId(player) end
         if (Framework == "QB") then return QB.Functions.GetPlayer(player) end
+        if (Framework == "QBX") then return exports["qbx_core"]:GetPlayer(player) end
     end
 
     return nil

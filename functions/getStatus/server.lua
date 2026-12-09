@@ -53,7 +53,7 @@ end
 ---@param name string
 ---@return number? value
 local function getFrameworkStatus(plyId, name)
-    if (Framework ~= "QB" or not frameworkStatuses[name]) then return nil end
+    if ((Framework ~= "QB" and Framework ~= "QBX") or not frameworkStatuses[name]) then return nil end
 
     if (GetResourceState("qbx_core") == "started") then
         local value = tonumber(Player(plyId).state[name])

@@ -15,9 +15,13 @@ function Functions.hasLicense(player, licenseType)
         }
     }
 
-    licenseType = translations[Framework][licenseType]
+    -- Qbox names its licences as QBCore does
+    translations.QBX = translations.QB
 
-    if (Framework == "QB") then
+    -- A licence without a translation, such as "weapon", has the same name in every framework
+    licenseType = translations[Framework][licenseType] or licenseType
+
+    if (Framework == "QB" or Framework == "QBX") then
         local player = Functions.getPlayerData(player)
         if (not player) then return false end
 

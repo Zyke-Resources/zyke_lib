@@ -4,6 +4,9 @@ local queries = {
     QB = "SELECT `plate`, `citizenid` AS `identifier`, COALESCE(`hash`, `vehicle`) AS `model` FROM `player_vehicles` WHERE `plate` LIKE ? LIMIT ?",
 }
 
+-- qbx_vehicles keeps Qbox's vehicles in the same table
+queries.QBX = queries.QB
+
 -- Needs the calling resource to load @oxmysql/lib/MySQL.lua
 ---@param platePrefix string @ Upper case, LIKE wildcards escaped by the caller
 ---@param limit integer

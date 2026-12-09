@@ -3,6 +3,9 @@ local queries = {
     QB = "SELECT `plate`, `citizenid` AS `identifier`, COALESCE(`hash`, `vehicle`) AS `model` FROM `player_vehicles` WHERE `plate` IN (?, ?) LIMIT 1",
 }
 
+-- qbx_vehicles keeps Qbox's vehicles in the same table
+queries.QBX = queries.QB
+
 -- Matches the plate as given or without spaces, needs the calling resource to load @oxmysql/lib/MySQL.lua
 ---@param plate string
 ---@return OwnedVehicle? vehicle

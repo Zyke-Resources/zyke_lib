@@ -5,7 +5,7 @@ function Functions.getGender()
     if (not player) then return IsPedMale(PlayerPedId()) and "male" or "female" end
 
     if (Framework == "ESX") then return player?.sex == "m" and "male" or "female" end
-    if (Framework == "QB") then return player?.charinfo?.gender == 0 and "male" or "female" end
+    if (Framework == "QB" or Framework == "QBX") then return player?.charinfo?.gender == 0 and "male" or "female" end
 
     return IsPedMale(PlayerPedId()) and "male" or "female"
 end

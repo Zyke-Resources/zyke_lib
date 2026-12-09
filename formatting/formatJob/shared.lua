@@ -42,7 +42,7 @@ function Formatting.formatJob(rawJob)
             grades = grades,
             bossRanks = bossRanks
         }
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local grades = {}
         local bossRanks = {}
 

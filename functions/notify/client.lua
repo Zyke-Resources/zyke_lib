@@ -166,6 +166,15 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
 
     if (Framework == "QB") then QB.Functions.Notify(notifyStr, notifyType, length) return end
 
+    if (Framework == "QBX") then
+        -- Qbox notifies through ox_lib, which has no "primary" type
+        if (notifyType == "primary") then notifyType = "info" end
+
+        exports["qbx_core"]:Notify(notifyStr, notifyType, length, nil, position)
+
+        return
+    end
+
     if (Framework == "ESX") then
         if (notifyType == "primary") then notifyType = "info" end
         if (notifyType == "warning") then notifyType = "error" end

@@ -1,10 +1,12 @@
 -- Catching events on the server to translate them
+-- qbx_core fires the QBCore events used here itself, also with its QBCore bridge turned off
 AddEventHandler("playerDropped", function()
     TriggerEvent("zyke_lib:OnCharacterLogout", source, "exit")
 end)
 
 -- Unloading character
-if (Framework == "QB") then
+if (Framework == "QB" or Framework == "QBX") then
+    ---@param src PlayerId
     AddEventHandler("QBCore:Server:OnPlayerUnload", function(src)
         TriggerEvent("zyke_lib:OnCharacterLogout", src, "unload")
         TriggerClientEvent("zyke_lib:OnCharacterLogout", src, "unload")
@@ -17,7 +19,8 @@ elseif (Framework == "ESX") then
 end
 
 -- When you select a character
-if (Framework == "QB") then
+if (Framework == "QB" or Framework == "QBX") then
+    ---@param player Character
     AddEventHandler("QBCore:Server:PlayerLoaded", function(player)
         local plyId = Functions.getPlayerId(player)
         if (not plyId) then return end
@@ -38,12 +41,16 @@ elseif (Framework == "ESX") then
 end
 
 -- Job & Gang updates, which the frameworks fire on the server only, so a client can never send them
-if (Framework == "QB") then
+if (Framework == "QB" or Framework == "QBX") then
+    ---@param source PlayerId
+    ---@param job table
     AddEventHandler("QBCore:Server:OnJobUpdate", function(source, job)
         TriggerEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
         TriggerClientEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
     end)
 
+    ---@param source PlayerId
+    ---@param gang table
     AddEventHandler("QBCore:Server:OnGangUpdate", function(source, gang)
         TriggerEvent("zyke_lib:OnGangUpdate", source, Formatting.formatPlayerGang(gang))
         TriggerClientEvent("zyke_lib:OnGangUpdate", source, Formatting.formatPlayerGang(gang))
@@ -52,5 +59,17 @@ elseif (Framework == "ESX") then
     AddEventHandler("esx:setJob", function(source, job)
         TriggerEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
         TriggerClientEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
+    end)
+end
+
+-- qbx_core reports a duty change with this event only, not with a job update
+if (Framework == "QBX") then
+    ---@param plyId PlayerId
+    AddEventHandler("QBCore:Server:SetDuty", function(plyId)
+        local job = Functions.getJob(plyId)
+        if (not job) then return end
+
+        TriggerEvent("zyke_lib:OnJobUpdate", plyId, job)
+        TriggerClientEvent("zyke_lib:OnJobUpdate", plyId, job)
     end)
 end

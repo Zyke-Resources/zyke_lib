@@ -49,6 +49,15 @@ function Functions.removeItem(player, item, amount, metadata)
         end
 
         return true
+    elseif (Framework == "QBX") then
+        -- Qbox only runs with ox_inventory, which removes nothing when the player has too few
+        local plyId = Functions.getPlayerId(player)
+
+        for i = 1, #toRemove do
+            if (not exports["ox_inventory"]:RemoveItem(plyId, toRemove[i].name, toRemove[i].amount, metadata)) then return false end
+        end
+
+        return true
     end
 
     return true

@@ -36,7 +36,7 @@ function Formatting.formatCharacter(player, online)
         }
 
         return character
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local character = {
             identifier = player.PlayerData.citizenid,
             source = player.PlayerData.source,

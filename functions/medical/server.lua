@@ -287,7 +287,7 @@ end
 ---@param identifier CharacterIdentifier
 ---@return string? bloodType @ Such as "O+"
 function Functions.medical.getBloodType(identifier)
-    if (Framework ~= "QB") then return nil end
+    if (Framework ~= "QB" and Framework ~= "QBX") then return nil end
 
     local player = Functions.getPlayerData(identifier)
     if (player) then return player.PlayerData.metadata.bloodtype end

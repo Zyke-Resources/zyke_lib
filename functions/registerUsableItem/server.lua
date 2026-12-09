@@ -33,6 +33,12 @@ function Functions.registerUsableItem(item, func)
         QB.Functions.CreateUseableItem(item, function(plyId, itemData)
             func(plyId, resolveItemData(plyId, item, itemData))
         end)
+    elseif (Framework == "QBX") then
+        ---@param plyId PlayerId
+        ---@param itemData? table
+        exports["qbx_core"]:CreateUseableItem(item, function(plyId, itemData)
+            func(plyId, resolveItemData(plyId, item, itemData))
+        end)
     end
 end
 

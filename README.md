@@ -129,6 +129,10 @@ Some inventories offer a lot of backwards-compatible functionality and you may n
 
 To add in a completely new framework, you would need to modify pretty much all files.
 
+The `Framework` global is `"ESX"` for es_extended, `"QB"` for qb-core and `"QBX"` for qbx_core. Under `"QBX"` the library calls `qbx_core`'s own exports and events, never its QBCore bridge, so it also works with `qbx:enablebridge` set to `false`. Where Qbox keeps the same data as QBCore (the player data, the `players` and `player_vehicles` tables), both share one branch. Qbox runs with ox_inventory only, so items always go through ox_inventory there.
+
+On a Qbox server `"auto"` selects `"qbx_core"`. Set `framework = "qb-core"` (or `setr zyke_framework "qb-core"`) to keep using Qbox's QBCore bridge instead, with `Framework` set to `"QB"` as before Qbox was supported directly, for example while another resource you run still only checks for `"QB"`. With `qbx:enablebridge` set to `false` there is no bridge to use, so that override selects `"qbx_core"`.
+
 ### Gang
 
 Currently unused
@@ -153,7 +157,7 @@ Each system supports the following values:
 
 | System | Options |
 |---|---|
-| `framework` | `"auto"`, `"es_extended"`, `"qb-core"` |
+| `framework` | `"auto"`, `"es_extended"`, `"qbx_core"`, `"qb-core"` |
 | `inventory` | `"auto"`, `"qs-inventory"`, `"ox_inventory"`, `"tgiann-inventory"`, `"codem-inventory"`, `"core_inventory"`, `"one_inventory"` |
 | `target` | `"auto"`, `"ox_target"`, `"qb-target"` |
 

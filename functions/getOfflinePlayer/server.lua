@@ -1,6 +1,7 @@
 ---@param identifier CharacterIdentifier
 function Functions.getOfflinePlayer(identifier)
     if (Framework == "QB") then return QB.Functions.GetOfflinePlayerByCitizenId(identifier) end
+    if (Framework == "QBX") then return exports["qbx_core"]:GetOfflinePlayer(identifier) end
 
     if (Framework == "ESX") then
         local query = [[

@@ -18,7 +18,7 @@ function Functions.getCharactersQuery(identifier)
         return sql, params
     end
 
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         local sql = ([[
             SELECT `citizenid` AS `identifier`,
                 COALESCE(JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.firstname')), '') AS `firstname`,

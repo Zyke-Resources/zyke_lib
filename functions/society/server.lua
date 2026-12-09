@@ -46,7 +46,8 @@ function Functions.society.get(name)
         return exports["lation_banking"]:GetAccountBalance(name)
     end
 
-    if (Framework == "QB") then
+    -- QBCore and Qbox keep no society accounts themselves, qb-banking or a resource that provides it does
+    if (Framework == "QB" or Framework == "QBX") then
         return exports[getQbBankingResource()]:GetAccountBalance(name)
     end
 
@@ -92,7 +93,7 @@ function Functions.society.add(name, amount)
         return exports["lation_banking"]:AddAccountMoney(name, amount, nil) ~= false
     end
 
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         return exports[getQbBankingResource()]:AddMoney(name, amount) ~= false
     end
 
@@ -142,7 +143,7 @@ function Functions.society.remove(name, amount)
         return exports["lation_banking"]:RemoveAccountMoney(name, amount, nil) ~= false
     end
 
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         return exports[getQbBankingResource()]:RemoveMoney(name, amount) ~= false
     end
 
@@ -189,7 +190,7 @@ function Functions.society.ensure(name, label)
         return type(balance) == "number"
     end
 
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         -- CreateJobAccount doesn't check for an existing account
         if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts` WHERE `account_name` = ?", {name})) then return true end
 

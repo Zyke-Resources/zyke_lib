@@ -13,7 +13,7 @@ function Functions.isPlayerDead(plyId)
     local body = state.BodyDamage
     if (type(body) == "table" and (body.isDead == true or body.inLastStand == true)) then return true end
 
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         local player = Functions.getPlayerData(plyId)
         local metadata = player and player.PlayerData.metadata
 

@@ -13,6 +13,9 @@ local queries = {
     QB = "SELECT `plate`, `citizenid` AS `identifier`, COALESCE(`hash`, `vehicle`) AS `model`, CASE `state` WHEN 1 THEN 'stored' WHEN 2 THEN 'impounded' ELSE 'out' END AS `state` FROM `player_vehicles` WHERE `citizenid` = ? ORDER BY `plate` LIMIT ?",
 }
 
+-- qbx_vehicles keeps Qbox's vehicles in the same table
+queries.QBX = queries.QB
+
 -- Online or offline, needs the calling resource to load @oxmysql/lib/MySQL.lua
 ---@param identifier CharacterIdentifier
 ---@param limit integer

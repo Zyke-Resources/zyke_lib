@@ -23,7 +23,9 @@ return {
     ---========================================---
 
     -- Your core framework
-    -- Options: "auto", "es_extended", "qb-core"
+    -- Options: "auto", "es_extended", "qbx_core", "qb-core"
+    -- On a Qbox server "auto" selects "qbx_core", which calls Qbox's own exports
+    -- "qb-core" on a Qbox server keeps going through Qbox's QBCore bridge, unless qbx:enablebridge is false
     framework = "auto",
 
     -- Your inventory system

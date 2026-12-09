@@ -87,6 +87,9 @@ function Functions.setVehicleMods(veh, mods)
         ESX.Game.SetVehicleProperties(veh, mods)
     elseif (Framework == "QB") then
         QB.Functions.SetVehicleProperties(veh, mods)
+    elseif (Framework == "QBX") then
+        -- Qbox has no vehicle properties of its own, it uses ox_lib's
+        exports["ox_lib"]:setVehicleProperties(veh, mods)
     end
 
     -- Frameworks also apply modLivery as the native livery, and unset native liveries spawn randomized

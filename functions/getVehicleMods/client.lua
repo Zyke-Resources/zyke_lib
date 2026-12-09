@@ -17,6 +17,9 @@ function Functions.getVehicleMods(veh)
         mods = ESX.Game.GetVehicleProperties(veh)
     elseif (Framework == "QB") then
         mods = QB.Functions.GetVehicleProperties(veh)
+    elseif (Framework == "QBX") then
+        -- Qbox has no vehicle properties of its own, it uses ox_lib's
+        mods = exports["ox_lib"]:getVehicleProperties(veh)
     end
 
     mods.modelName = GetEntityArchetypeName(veh)

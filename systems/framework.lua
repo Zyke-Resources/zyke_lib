@@ -11,6 +11,21 @@ local systems = {
             Wait(50)
         until success
     end},
+    -- Above qb-core, which qbx_core also answers to. Qbox has no core object, so this waits until its exports answer
+    -- On the client, qbx_core registers GetPlayerData after a callback it awaits while starting
+    {fileName = "qbx_core", variable = "QBX", fetching = function(fileName)
+        local success = false
+
+        repeat
+            success = pcall(function()
+                if (Context == "server") then return exports[fileName]:GetPlayer(0) end
+
+                return exports[fileName]:GetPlayerData()
+            end)
+
+            Wait(50)
+        until success
+    end},
     {fileName = "qb-core", variable = "QB", fetching = function(fileName)
         local success = false
 
@@ -20,6 +35,13 @@ local systems = {
         until success
     end}
 }
+
+-- qbx_core answers to qb-core, but has no QBCore object to fetch with its QBCore bridge turned off
+if (override == "qb-core" and GetResourceState("qbx_core") ~= "missing" and GetConvar("qbx:enablebridge", "true") == "false") then
+    print("^3[zyke_lib] The framework override is qb-core, but qbx_core's QBCore bridge is off (qbx:enablebridge), so qbx_core is used^7")
+
+    override = "qbx_core"
+end
 
 if (override ~= "auto") then
     for i = 1, #systems do

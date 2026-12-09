@@ -10,6 +10,8 @@ local function translateAccount(account)
 
     local accountNames = {
         ["QB"] = {"cash", "bank", "dirty_cash"},
+        -- Qbox has no dirty money account, ox_inventory's black_money item stands in for it
+        ["QBX"] = {"cash", "bank", "black_money"},
         ["ESX"] = {"money", "bank", "black_money"}
     }
 
@@ -62,6 +64,7 @@ function Functions.money.add(player, account, amount, details)
     -- Older versions answer nothing
     if (Framework == "ESX") then return player.addAccountMoney(account, amount, details) ~= false end
     if (Framework == "QB") then return player.Functions.AddMoney(account, amount, details) ~= false end
+    if (Framework == "QBX") then return exports["qbx_core"]:AddMoney(player.PlayerData.citizenid, account, amount, details) == true end
 
     return false
 end
@@ -88,7 +91,7 @@ function Functions.money.get(player, account)
     end
 
     if (Framework == "ESX") then return player.getAccount(account).money end
-    if (Framework == "QB") then return player.PlayerData.money[account] end
+    if (Framework == "QB" or Framework == "QBX") then return player.PlayerData.money[account] end
 
     return nil
 end
@@ -125,6 +128,14 @@ function Functions.money.remove(player, account, amount, details)
 
     if (Framework == "QB") then return player.Functions.RemoveMoney(account, amount, details) == true end
 
+    -- qbx_core lets bank go below zero by default, so the balance is checked here
+    if (Framework == "QBX") then
+        local balance = player.PlayerData.money[account]
+        if (not balance or balance < amount) then return false end
+
+        return exports["qbx_core"]:RemoveMoney(player.PlayerData.citizenid, account, amount, details) == true
+    end
+
     return false
 end
 
@@ -144,6 +155,21 @@ function Functions.money.getAccounts()
         local moneyTypes = money.MoneyTypes or money.moneyTypes
 
         for name in pairs(moneyTypes) do
+            accounts[#accounts + 1] = {name = name, label = name}
+        end
+    elseif (Framework == "QBX") then
+        -- qbx_core exports no config, but every character holds all of its money types, so a loaded one is read
+        local money = nil
+        local players = Functions.getPlayers()
+
+        for i = 1, #players do
+            local player = Functions.getPlayerData(players[i])
+            money = player and player.PlayerData.money
+            if (money) then break end
+        end
+
+        -- With nobody loaded these are the money types qbx_core ships with
+        for name in pairs(money or {cash = 0, bank = 0, crypto = 0}) do
             accounts[#accounts + 1] = {name = name, label = name}
         end
     end

@@ -41,6 +41,9 @@ function Functions.addItem(player, item, amount, metadata)
         elseif (Framework == "QB") then
             -- False when the inventory refuses it, such as when it is full
             if (not player.Functions.AddItem(items[i].name, items[i].amount, nil, items[i].metadata)) then return false end
+        elseif (Framework == "QBX") then
+            -- Qbox only runs with ox_inventory
+            if (not exports["ox_inventory"]:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, items[i].metadata)) then return false end
         end
     end
 

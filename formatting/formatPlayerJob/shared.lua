@@ -26,7 +26,7 @@ function Formatting.formatPlayerJob(rawJob)
         }
 
         return formattedJob
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local formattedJob = {
             name = rawJob.name,
             label = rawJob.label,

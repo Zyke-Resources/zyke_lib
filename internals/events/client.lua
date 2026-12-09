@@ -72,8 +72,8 @@ else
     end
 end
 
--- Character Selection
-if (Framework == "QB") then
+-- Character Selection, qbx_core fires the QBCore event itself
+if (Framework == "QB" or Framework == "QBX") then
     RegisterNetEvent("QBCore:Client:OnPlayerLoaded", function()
         Wait(1)
 

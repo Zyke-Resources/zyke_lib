@@ -24,7 +24,7 @@ function Formatting.formatPlayerGang(rawGang, additionalData)
                 name = additionalData.rank_key or additionalData.rankKey or additionalData.rank or "member",
             }
         }
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local formattedGang = {
             name = rawGang.name,
             label = rawGang.label,

@@ -12,7 +12,7 @@
 ---@param rawGang table
 ---@return Gang | nil
 function Formatting.formatGang(rawGang)
-    if (Framework == "QB") then
+    if (Framework == "QB" or Framework == "QBX") then
         ---@type GangGrade[]
         local grades = {}
 
