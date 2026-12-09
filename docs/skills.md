@@ -151,9 +151,9 @@ Declares a skill the resource uses, for the skills resources that take skills fr
 | `label` | string | required | Shown in the skills resource's menu |
 | `description` | string | the label | Shown with the label where the skills resource has room for it |
 | `maxLevel` | integer | `10` | Highest level |
-| `providers` | table | none | Settings for one skills resource, by its resource name, see below |
+| `providers` | table | none | Settings by skills resource name, see [Providers](#providers) for what each takes |
 
-Returns `true` when the skills resource has the skill afterwards, `false` without a skills resource or when it only takes skills from its own config. A skill that already exists in the skills resource is kept as the server owner set it.
+Returns `true` when the skills resource has the skill afterwards: registered now, or found in its config (pickle_xp, evolent_skills). Returns `false` without a skills resource, when it can not register now (OT_skills with players online), or when the skill is missing from a config that only the server owner fills (evolent_skills, devhub_skillTree). pickle_xp keeps a category its config already has; for OT_skills, see [Providers](#providers).
 
 ```lua
 Z.skills.register("lockpicking", {
