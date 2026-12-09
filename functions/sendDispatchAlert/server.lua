@@ -396,6 +396,23 @@ local sends = {
 
         return true
     end,
+    ["bub-mdt"] = function(alert)
+        local info = alert.description and {{label = alert.description, icon = "info-circle"}} or {}
+
+        -- It reaches every officer whose job type is "leo"
+        -- Code and blip are the defaults of its own CustomAlert, blip picks one of the few map icons it ships
+        local callId = exports["bub-mdt"]:createCall({
+            code = alert.code or "10-80",
+            offense = alert.title,
+            coords = {alert.coords.x, alert.coords.y},
+            info = info,
+            blip = 162,
+            isEmergency = isUrgent(alert),
+            blipCoords = alert.coords,
+        })
+
+        return callId ~= nil
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {

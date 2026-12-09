@@ -24,6 +24,7 @@ local systems = {
     "redutzu-mdt",
     "wasabi_mdt",
     "p_mdt",
+    "bub-mdt",
     "lb-tablet",
 }
 
