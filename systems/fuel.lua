@@ -17,6 +17,7 @@ local systems = {
     {fileName = "qb-fuel", variable = "QBFuel"},
     {fileName = "qs-fuelstations", variable = "QSFuelStations"},
     {fileName = "BigDaddy-Fuel", variable = "BigDaddyFuel"},
+    {fileName = "esx-sna-fuel", variable = "EsxSnaFuel"},
 }
 
 if (override ~= "auto") then

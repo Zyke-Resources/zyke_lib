@@ -12,6 +12,9 @@ function Functions.setFuel(veh, amount)
     if (FuelSystem == "QSFuelStations") then return exports["qs-fuelstations"]:SetFuel(veh, amount) end
     if (FuelSystem == "BigDaddyFuel") then return exports["BigDaddy-Fuel"]:SetFuel(veh, amount) end
 
+    -- Its SetFuel adds garage charging time to electric vehicles and skips one without it, ApplyFuel sets the level as given
+    if (FuelSystem == "EsxSnaFuel") then return exports["esx-sna-fuel"]:ApplyFuel(veh, amount) end
+
     -- Requires obtaining the fuel type
     if (FuelSystem == "Renewed-Fuel") then
         local fuelType = Entity(veh).state.fuelType
