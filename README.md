@@ -160,6 +160,8 @@ A resource that drains hunger and thirst itself turns the framework's own drain 
 
 A vehicle shop reads the framework's own list of vehicles and prices with `Z.getFrameworkVehicles()` (server): a table keyed by model in QBCore's shape (`model`, `name`, `brand`, `price`, `category` as QBCore's category key, `type`), and the resource it came from (`"qb-core"`, `"qbx_core"` or `"kora_core"`). Kora's category labels are turned into QBCore's keys (`"Sports Classics"` gives `"sportsclassics"`) and its vehicles get a type from the category. ESX keeps no such list, so it returns nil there.
 
+A resource that shows the player's money or needs follows the framework's player data with `Z.onPlayerDataChange(function(playerData) end)` (client). The handler gets `Z.getPlayerData()`'s table, in the framework's own shape, each time it changes: with every update on QBCore and Qbox, with each key ESX sets, and on Kora once per frame for the paths that changed and for the full data kora_core sends at login and on a resync.
+
 It is nil before the framework is known and for a framework the library does not support. Qbox's QBCore bridge gets Qbox's schema. Kora keeps the QBCore table names with other columns: the vehicle's `state` is `'out'`, `'garaged'` or `'impounded'` where QBCore stores 0, 1 or 2, the garage is in `garage_id`, the model is in `model` and `vehicle`, and characters and vehicles are kept with `deleted_at` set when they are deleted.
 
 ### Gang
