@@ -187,7 +187,89 @@ Z = Functions
 
 -- ##### Basics ##### --
 
+-- Server convars win over config.lua, so a server.cfg setting outlives an update
+-- A nested setting joins its path with "_", such as zyke_missionTracker_position
+local unsetConvar = "__zyke_lib_unset__"
+
+---@param value string
+---@param default boolean | number | string @ Value in config.lua, which sets the type
+---@return boolean | number | string | nil converted @ nil when the value does not fit the type
+local function convertConvarValue(value, default)
+    local valueType = type(default)
+    if (valueType == "number") then return tonumber(value) end
+    if (valueType ~= "boolean") then return value end
+
+    value = value:lower()
+    if (value == "true" or value == "1") then return true end
+    if (value == "false" or value == "0") then return false end
+end
+
+---@param name string
+---@param value string
+---@param default any
+local function warnInvalidConvar(name, value, default)
+    print(("^1[zyke_lib] Invalid value '%s' in the %s convar, it needs a %s. Using '%s' from config.lua instead^7"):format(value, name, type(default), tostring(default)))
+end
+
+-- Lists are comma separated, so an empty value is an empty list
+---@param name string
+---@param value string
+---@param default any[]
+---@return any[] list
+local function convertConvarList(name, value, default)
+    local list = {}
+    for item in value:gmatch("[^,]+") do
+        item = item:match("^%s*(.-)%s*$")
+
+        if (item ~= "") then
+            local converted = convertConvarValue(item, default[1] or "")
+
+            if (converted == nil) then
+                warnInvalidConvar(name, item, default[1])
+            else
+                list[#list + 1] = converted
+            end
+        end
+    end
+
+    return list
+end
+
+---@param config table @ Settings from config.lua, changed in place
+---@param prefix string @ Convar name of the table
+---@param used string[] @ Gets the names of the convars that were set
+local function applyConfigConvars(config, prefix, used)
+    for key, default in pairs(config) do
+        local name = prefix .. "_" .. key
+        local isTable = type(default) == "table"
+
+        if (isTable and #default == 0 and next(default) ~= nil) then
+            applyConfigConvars(default, name, used)
+        else
+            local value = GetConvar(name, unsetConvar)
+
+            if (value ~= unsetConvar) then
+                local converted = isTable and convertConvarList(name, value, default) or convertConvarValue(value, default)
+
+                if (converted == nil) then
+                    warnInvalidConvar(name, value, default)
+                else
+                    config[key] = converted
+                    used[#used + 1] = name
+                end
+            end
+        end
+    end
+end
+
 LibConfig = load(LoadResourceFile(LibName, "config.lua"))()
+
+local configConvars = {}
+
+applyConfigConvars(LibConfig, "zyke", configConvars)
+
+if (#configConvars > 0) then Functions.debug.internal("config.lua settings set by convars:", table.concat(configConvars, ", ")) end
+
 T, Translations, TFor = load(LoadResourceFile(LibName, "translations.lua"))()
 
 -- Verify UI build
