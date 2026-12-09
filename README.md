@@ -194,6 +194,52 @@ return {
 
 > **Tip:** If your server gets stuck on the dependency loading step, set the appropriate system to the exact resource name you use instead of `"auto"`.
 
+## Settings in server.cfg
+
+Everything in `dependency_override.lua`, `config.lua` and `webhooks/*.lua` can also be set with a convar in `server.cfg`. An update of `zyke_lib` replaces those files, but never touches `server.cfg`, so settings made there are kept.
+
+- A convar wins over the file. A setting without a convar keeps the value from the file, so you only add the ones you change.
+- Put the lines above `ensure zyke_lib`.
+- Dependency and `config.lua` convars are read while each resource starts. After changing one, restart the server, or `zyke_lib` and every resource that uses it. Webhook convars are read at every log, so they apply right away.
+- Convar names are not case sensitive.
+
+```cfg
+# dependency_override.lua: setr zyke_<system>
+setr zyke_inventory "ox_inventory"
+setr zyke_target "ox_target"
+setr zyke_fuel "none"
+
+# config.lua: setr zyke_<setting>, a nested setting joins its path with _
+setr zyke_language "sv"
+setr zyke_currencyFormat "%s kr"
+setr zyke_interestPointShowDistance "12.5"
+setr zyke_interestPointTargeting "true"
+setr zyke_playerLanguages "en,sv,de"
+setr zyke_missionTracker_position "top-right"
+setr zyke_missionTracker_offset_x "3.0"
+setr zyke_discordRoles_refreshCommand_permission "admin,superadmin"
+
+# webhooks/<resource>.lua: set, never setr
+set zyke_webhook_atmrobbery "https://discord.com/api/webhooks/..."
+set zyke_webhook_atmrobbery_CashTaken "https://discord.com/api/webhooks/..."
+set zyke_webhook_atmrobbery_Alarm ""
+```
+
+| File | Convar | Command |
+|---|---|---|
+| `dependency_override.lua` | `zyke_<system>`, for every key of the file: `zyke_framework`, `zyke_inventory`, `zyke_target`, `zyke_interaction`, `zyke_gang`, `zyke_fuel`, `zyke_vehicleKeys`, `zyke_doorlock`, `zyke_death`, `zyke_hud`, `zyke_banking`, `zyke_notification`, `zyke_phone`, `zyke_dispatch`, `zyke_progressbar`, `zyke_billing`, `zyke_jail`, `zyke_mileage`, `zyke_appearance`, `zyke_time`, `zyke_status` | `setr` |
+| `config.lua` | `zyke_<setting>`, for every setting of the file, such as `zyke_debug`, `zyke_language`, `zyke_localeString`, `zyke_txAdminAdmins`. A setting inside a table joins its path with `_`: `zyke_missionTracker_position`, `zyke_missionTracker_offset_x`, `zyke_missionTracker_offset_y`, `zyke_missionTracker_exitCommand`, `zyke_discordRoles_keepAfterRestart`, `zyke_discordRoles_refreshMinutes`, `zyke_discordRoles_refreshCommand_command`, `zyke_discordRoles_refreshCommand_permission` | `setr` |
+| `webhooks/<resource>.lua` | `zyke_webhook_<resource>_<action>` for one action, `zyke_webhook_<resource>` for every action of the resource that has no URL of its own | `set` |
+
+Values:
+
+- A dependency takes the same values as the file: `"auto"`, `"none"` or a resource name. An invalid one gives the same warning as in the file.
+- In `config.lua` the type comes from the file: a switch takes `true` or `false` (`1` and `0` work too), a number takes a number such as `12.5`, and a list is comma separated, such as `"en,sv,de"`. An empty value is an empty list, so `setr zyke_playerLanguages ""` turns the language choice off. A switch or number that can't be read prints a warning and keeps the value from `config.lua`.
+- `<resource>` is the name of the webhooks file, which is the resource name without the part up to its first `_`: `zyke_atmrobbery` reads `webhooks/atmrobbery.lua` and `zyke_webhook_atmrobbery`. `<action>` is a key in that file.
+- An action's webhook is its `zyke_webhook_<resource>_<action>` convar, else its URL in the file, else `zyke_webhook_<resource>`. An action convar set to `""` turns that action off, also when `zyke_webhook_<resource>` is set.
+
+`setr` sends a convar to every client as well. The dependencies and `config.lua` are read on both sides, so they need `setr`: with `set` the client half keeps the value from the file. Webhook URLs are only read on the server and must use `set`, since with `setr` every player could read them and post to your channels.
+
 ## Listing the Systems a Resource Uses
 
 A resource lists the systems it uses with `zyke_systems` in its `fxmanifest.lua`. Before its files load, the loader waits only for those and for the framework and inventory, which it always waits for. Every other system is followed: it selects the resource that runs at that moment and selects again whenever one of its resources starts or stops. A fuel or garage resource that is stopped or starts later then no longer holds back resources that never use it.

@@ -1,4 +1,5 @@
 -- Dependency Override Config
+-- Every value can also be set with a convar in server.cfg, which an update never replaces, see "Settings in server.cfg" in the README
 -- Use this file to explicitly define which system you use for each category.
 -- By default, everything is set to "auto", which means zyke_lib will
 -- automatically detect the first available system.

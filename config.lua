@@ -1,3 +1,5 @@
+-- Every setting can also be set with a convar in server.cfg, which an update never replaces, see "Settings in server.cfg" in the README
+
 return {
     debug = false,
     language = "en", -- locales
