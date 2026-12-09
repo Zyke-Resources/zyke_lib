@@ -36,12 +36,32 @@ local function toInfoType(notifyType)
     return notifyType
 end
 
+-- For resources that show the text as HTML, so a < or & in it reads as written
+local htmlEscapes = {["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;", ["'"] = "&#39;"}
+
+---@param text string
+---@return string escaped
+local function escapeHtml(text)
+    return (tostring(text):gsub("[&<>\"']", htmlEscapes))
+end
+
+local pNotifyLayouts = {
+    ["top"] = "topCenter",
+    ["top-right"] = "topRight",
+    ["top-left"] = "topLeft",
+    ["bottom"] = "bottomCenter",
+    ["bottom-right"] = "bottomRight",
+    ["bottom-left"] = "bottomLeft",
+    ["center-right"] = "centerRight",
+    ["center-left"] = "centerLeft",
+}
+
 ---@param key string
 ---@param formatting? any[] | string | number @ Values for the %s placeholders; a single value fills the only one
 ---@param length? number @ ms
 ---@param raw? boolean @ If true, we will not translate the key & use it as the translated string, it also does not apply any formatting
 ---@param _notifyType? string @ If provided, we will use it as the notification type instead of the default, primarily meant to substitute for raw
----@param position? string @ ox_lib or lation_ui notification position. Ignored by fallback framework notifications
+---@param position? string @ ox_lib position name, used by ox_lib, lation_ui & pNotify. The others show their own position
 ---@diagnostic disable-next-line: duplicate-set-field
 function Functions.notify(key, formatting, length, raw, _notifyType, position)
     local notifyStr, notifyType = nil, _notifyType
@@ -114,6 +134,17 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
             style = toInfoType(notifyType),
             message = (tostring(notifyStr):gsub("!%[", "!\u{200B}["):gsub("{", "{\u{200B}")),
             duration = length,
+        })
+
+        return
+    end
+
+    if (NotificationSystem == "PNOTIFY") then
+        exports["pNotify"]:SendNotification({
+            text = escapeHtml(notifyStr),
+            type = toInfoType(notifyType),
+            timeout = length,
+            layout = pNotifyLayouts[position],
         })
 
         return

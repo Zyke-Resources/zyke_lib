@@ -12,6 +12,7 @@ local systems = {
     {fileName = "okokNotify", variable = "OKOK"},
     {fileName = "brutal_notify", variable = "BRUTAL"},
     {fileName = "t-notify", variable = "TNOTIFY"},
+    {fileName = "pNotify", variable = "PNOTIFY"},
     {fileName = "ox_lib", variable = "OX"},
     {fileName = "lation_ui", variable = "LATION"},
     {fileName = "wasabi_uikit", variable = "WASABI"},
