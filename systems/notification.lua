@@ -10,6 +10,7 @@ local systems = {
     -- Can stand in for the other notification resources, so it comes before them
     {fileName = "wasabi_notify", variable = "WASABI_NOTIFY"},
     {fileName = "okokNotify", variable = "OKOK"},
+    {fileName = "brutal_notify", variable = "BRUTAL"},
     {fileName = "ox_lib", variable = "OX"},
     {fileName = "lation_ui", variable = "LATION"},
     {fileName = "wasabi_uikit", variable = "WASABI"},

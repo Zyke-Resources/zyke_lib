@@ -101,6 +101,12 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
         return
     end
 
+    if (NotificationSystem == "BRUTAL") then
+        exports["brutal_notify"]:SendAlert(getTitle(), notifyStr, length or defaultLength, toInfoType(notifyType))
+
+        return
+    end
+
     if (Framework == "QB") then QB.Functions.Notify(notifyStr, notifyType, length) return end
 
     if (Framework == "ESX") then
