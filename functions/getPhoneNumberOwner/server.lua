@@ -78,6 +78,16 @@ local function lookupFramework(phoneNumber)
         return identifier, nil
     end
 
+    if (Framework == "KORA") then
+        -- Kora has no lookup by number, it keeps the number in players.phone_number, older characters only in charinfo
+        if (not MySQL) then return nil, nil, "offlineUnsupported" end
+
+        local identifier = MySQL.scalar.await("SELECT citizenid FROM players WHERE (phone_number = ? OR JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.phone')) = ?) AND deleted_at IS NULL LIMIT 1", {phoneNumber, phoneNumber})
+        if (not identifier) then return nil, nil, "noNumber" end
+
+        return identifier, Functions.getPlayerId(identifier)
+    end
+
     if (Framework == "ESX") then
         -- es_extended keeps no number, users.phone_number only exists when a phone resource added it
         if (not Functions.hasDatabaseColumn("users", "phone_number")) then return nil, nil, "noPhoneSystem" end

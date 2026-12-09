@@ -118,6 +118,16 @@ local function readFramework(identifier, player)
         return phoneNumber
     end
 
+    if (Framework == "KORA") then
+        player = player or Functions.getOfflinePlayer(identifier)
+
+        -- Kora keeps the number in players.phone_number, older characters only in charinfo
+        local phoneNumber = player and toPhoneNumber(player.phone or (player.charinfo and player.charinfo.phone))
+        if (not phoneNumber) then return nil, "noNumber" end
+
+        return phoneNumber
+    end
+
     if (Framework == "ESX") then
         local phoneNumber = player and toPhoneNumber(player.get("phoneNumber"))
         if (phoneNumber) then return phoneNumber end
