@@ -213,6 +213,15 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "kora_vehiclekeys") then
+        -- Only its server gives and removes keys
+        return {
+            provider = VehicleKeysSystem,
+            hasKey = true,
+            serverAuthoritative = true,
+        }
+    end
+
     if (VehicleKeysSystem == "mVehicle") then
         return {
             provider = VehicleKeysSystem,
@@ -292,6 +301,9 @@ function Functions.vehicleKeys.has(identifier)
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plate) == true end
     if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:doesPlayerOwnPlate(plate) == true end
 
+    -- Its one client key check is registered under the qb-vehiclekeys name, and waits for its server's answer
+    if (VehicleKeysSystem == "kora_vehiclekeys") then return exports["qb-vehiclekeys"]:HasKeys(plate) == true end
+
     if (VehicleKeysSystem == "cd_garage") then
         -- cd_garage matches plates in the format its config sets
         return exports["cd_garage"]:DoesPlayerHaveKeys(exports["cd_garage"]:GetCorrectPlateFormat(plate)) == true
@@ -317,7 +329,7 @@ function Functions.vehicleKeys.give(identifier)
         return true
     end
 
-    if (VehicleKeysSystem == "qbx_vehiclekeys") then return false end
+    if (VehicleKeysSystem == "qbx_vehiclekeys" or VehicleKeysSystem == "kora_vehiclekeys") then return false end
     if (VehicleKeysSystem == "qs-vehiclekeys") then
         local model = resolveModel(identifier)
         if (not model) then return false end
@@ -392,7 +404,7 @@ function Functions.vehicleKeys.remove(identifier)
         return true
     end
 
-    if (VehicleKeysSystem == "qbx_vehiclekeys") then return false end
+    if (VehicleKeysSystem == "qbx_vehiclekeys" or VehicleKeysSystem == "kora_vehiclekeys") then return false end
     if (VehicleKeysSystem == "qs-vehiclekeys") then
         local model = resolveModel(identifier)
         if (not model) then return false end

@@ -11,6 +11,7 @@ local systems = {
     "vehicles_keys",
     "mk_vehiclekeys",
     "t1ger_keys",
+    "kora_vehiclekeys",
     "qb-vehiclekeys",
     "qbx_vehiclekeys",
     "qs-vehiclekeys",

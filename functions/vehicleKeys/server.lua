@@ -199,6 +199,17 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "kora_vehiclekeys") then
+        -- Keys last until the player leaves or it restarts, and whether key items count is set in its config, which it does not expose
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            serverAuthoritative = true,
+        }
+    end
+
     if (VehicleKeysSystem == "mVehicle") then
         return {
             provider = VehicleKeysSystem,
@@ -301,6 +312,9 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
         return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
     end
 
+    -- Refused when its config turns off keys without an item
+    if (VehicleKeysSystem == "kora_vehiclekeys") then return exports["kora_vehiclekeys"]:giveKeys(plyId, plate) == true end
+
     if (VehicleKeysSystem == "mVehicle") then
         local vehicle = getVehicle(plate)
         if (not vehicle) then return false, "noVehicleFound" end
@@ -387,6 +401,9 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
     end
 
+    -- Refused when its config turns off keys without an item
+    if (VehicleKeysSystem == "kora_vehiclekeys") then return exports["kora_vehiclekeys"]:giveKeys(plyId, plate) == true end
+
     if (VehicleKeysSystem == "mVehicle") then
         local vehicle = getVehicle(plate)
         if (not vehicle) then return false, "noVehicleFound" end
@@ -436,6 +453,9 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plyId, plate) == true end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plyId, plate) == true end
     if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:isPlayerOwnerOfVehiclePlate(plyId, plate, false) == true end
+
+    -- Counts its key items as well, but not the job vehicles its config opens without a key
+    if (VehicleKeysSystem == "kora_vehiclekeys") then return exports["kora_vehiclekeys"]:hasKeys(plyId, plate) == true end
 
     if (VehicleKeysSystem == "mk_vehiclekeys") then
         local vehicle = getVehicle(plate)
@@ -508,6 +528,9 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
 
         -- Key fob items are not removed by this
         removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
+    elseif (VehicleKeysSystem == "kora_vehiclekeys") then
+        -- Key items are not removed by this
+        removed = exports["kora_vehiclekeys"]:removeKeys(plyId, plate)
     elseif (VehicleKeysSystem == "cd_garage") then
         TriggerClientEvent("cd_garage:RemoveKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
         removed = true
@@ -575,6 +598,9 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
 
         -- Key fob items are not removed by this
         removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
+    elseif (VehicleKeysSystem == "kora_vehiclekeys") then
+        -- Key items are not removed by this
+        removed = exports["kora_vehiclekeys"]:removeKeys(plyId, plate)
     elseif (VehicleKeysSystem == "cd_garage") then
         TriggerClientEvent("cd_garage:RemoveKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
         removed = true
