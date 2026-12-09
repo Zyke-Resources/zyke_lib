@@ -23,6 +23,7 @@ local systems = {
     "origen_police",
     "redutzu-mdt",
     "wasabi_mdt",
+    "p_mdt",
     "lb-tablet",
 }
 

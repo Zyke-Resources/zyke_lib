@@ -375,6 +375,27 @@ local sends = {
         -- False when its dispatch module is unavailable
         return dispatch ~= nil and dispatch ~= false
     end,
+    ["p_mdt"] = function(alert)
+        local blip = alert.blip
+
+        exports["p_mdt"]:CreateAlert({
+            priority = getPriorityName(alert),
+            code = alert.code or "",
+            title = alert.title,
+            description = alert.description or "",
+            coords = alert.coords,
+            alertTime = blip.duration,
+            jobs = alert.jobs,
+            blip = {
+                sprite = blip.sprite,
+                color = blip.colour,
+                scale = blip.scale,
+                name = alert.title,
+            },
+        })
+
+        return true
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {

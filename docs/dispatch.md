@@ -34,7 +34,7 @@ Detection is automatic. To pin a dispatch or disable the bridge, set `dispatch` 
 
 Dispatches are never waited for at startup. The bridge follows dispatch resources as they start and stop, so a dispatch started later takes over, and the next one (or the fallback) takes over when it stops.
 
-Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `linden_outlawalert`, `origen_police`, `redutzu-mdt`, `wasabi_mdt`, `lb-tablet`.
+Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `linden_outlawalert`, `origen_police`, `redutzu-mdt`, `wasabi_mdt`, `p_mdt`, `lb-tablet`.
 
 - `cd_dispatch3d` comes first because it also answers the alerts of the dispatches it replaces (ps-dispatch, cd_dispatch, lb-tablet, rcore_dispatch).
 - Police and MDT resources with a dispatch of their own (`origen_police` onwards) come after the dedicated dispatches, so a server that runs both sends its alerts through the dispatch.
@@ -107,6 +107,7 @@ Players whose job is off duty are skipped. ESX jobs without a duty state count a
 | origen_police | Server export `SendAlert` | It takes one job group: `police` when it is in `jobs`, else the first job. The code goes in front of the title, the type is always `GENERAL`. No blip, priority or sound setting | official docs |
 | redutzu-mdt | Server export `CreateDispatchCall` | The alert type is the title in lower case with underscores (`"Store robbery"` becomes `store_robbery`). Its `Config.Dispatch.Alerts` entry of that name sets the blip and how long the call stays, so `blip` is not used, and a new alert close to an open call of the same type joins that call. Without a `code` it gets `10-00`. No sound setting. With a third-party dispatch set in its config, it passes the alert on to that dispatch | official docs |
 | wasabi_mdt | Server export `CreateDispatch` | It sends every call to the departments in its config, so `jobs` is not used. Its type stays the default `disturbance`, and its priority the default, since its docs leave open which end is urgent. Its own config sets the blip. No sound setting | official docs |
+| p_mdt | Server export `CreateAlert` | pScripts' Police MDT v2. No radius or flash setting. Its `sound` names one of its sound files, so the bridge leaves it out and `sound = false` is not passed on. It also shows the alerts of ps-dispatch, cd_dispatch, qs-dispatch and lb-tablet, so with one of those running the alert still reaches it | official docs |
 | lb-tablet | Server export `AddDispatch` | Jobs reach every MDT whose default permissions hold them. The location label is the title | official docs |
 
 ### ps-dispatch
@@ -119,4 +120,4 @@ ps-dispatch makes a call for a whole job only through its client export `CustomA
 
 ### Units the dispatches leave undocumented
 
-The bridge passes `blip.duration` in the unit each dispatch documents: minutes for ps-dispatch, cd_dispatch and codem-dispatchv2 (rounded up to whole minutes for the last two), milliseconds for qs-dispatch, core_dispatch, tk_dispatch and fd_dispatch, and seconds for rcore_dispatch. lb-tablet's `time` has no documented unit and is given in seconds. Check these against the real resource once it is tested on a server.
+The bridge passes `blip.duration` in the unit each dispatch documents: minutes for ps-dispatch, cd_dispatch and codem-dispatchv2 (rounded up to whole minutes for the last two), milliseconds for qs-dispatch, core_dispatch, tk_dispatch and fd_dispatch, and seconds for rcore_dispatch and p_mdt. lb-tablet's `time` has no documented unit and is given in seconds. Check these against the real resource once it is tested on a server.
