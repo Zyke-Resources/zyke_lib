@@ -37,19 +37,19 @@ elseif (Framework == "ESX") then
     end)
 end
 
--- Job & Gang updates
+-- Job & Gang updates, which the frameworks fire on the server only, so a client can never send them
 if (Framework == "QB") then
-    RegisterNetEvent("QBCore:Server:OnJobUpdate", function(source, job)
+    AddEventHandler("QBCore:Server:OnJobUpdate", function(source, job)
         TriggerEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
         TriggerClientEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
     end)
 
-    RegisterNetEvent("QBCore:Server:OnGangUpdate", function(source, gang)
+    AddEventHandler("QBCore:Server:OnGangUpdate", function(source, gang)
         TriggerEvent("zyke_lib:OnGangUpdate", source, Formatting.formatPlayerGang(gang))
         TriggerClientEvent("zyke_lib:OnGangUpdate", source, Formatting.formatPlayerGang(gang))
     end)
 elseif (Framework == "ESX") then
-    RegisterNetEvent("esx:setJob", function(source, job)
+    AddEventHandler("esx:setJob", function(source, job)
         TriggerEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
         TriggerClientEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
     end)
