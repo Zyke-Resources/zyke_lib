@@ -44,9 +44,15 @@ function Functions.society.get(name)
         return exports["kartik-banking"]:GetAccountMoney(name)
     elseif (BankingSystem == "LATION_BANKING") then
         return exports["lation_banking"]:GetAccountBalance(name)
+    elseif (BankingSystem == "KORA_BANKING") then
+        -- Its GetAccountBalance reads 0 for a missing account too
+        local account = exports["kora_banking"]:GetAccount(name)
+
+        return account and tonumber(account.account_balance)
     end
 
     -- QBCore and Qbox keep no society accounts themselves, qb-banking or a resource that provides it does
+    -- Kora keeps none either, kora_banking holds them and is found by its own name, so without it there are none
     if (Framework == "QB" or Framework == "QBX") then
         return exports[getQbBankingResource()]:GetAccountBalance(name)
     end
@@ -91,6 +97,8 @@ function Functions.society.add(name, amount)
         return exports["kartik-banking"]:AddAccountMoney(name, amount) ~= false
     elseif (BankingSystem == "LATION_BANKING") then
         return exports["lation_banking"]:AddAccountMoney(name, amount, nil) ~= false
+    elseif (BankingSystem == "KORA_BANKING") then
+        return exports["kora_banking"]:AddMoney(name, amount) == true
     end
 
     if (Framework == "QB" or Framework == "QBX") then
@@ -141,6 +149,9 @@ function Functions.society.remove(name, amount)
         return exports["kartik-banking"]:RemoveAccountMoney(name, amount) ~= false
     elseif (BankingSystem == "LATION_BANKING") then
         return exports["lation_banking"]:RemoveAccountMoney(name, amount, nil) ~= false
+    elseif (BankingSystem == "KORA_BANKING") then
+        -- Refuses to go below zero
+        return exports["kora_banking"]:RemoveMoney(name, amount) == true
     end
 
     if (Framework == "QB" or Framework == "QBX") then
@@ -184,6 +195,11 @@ function Functions.society.ensure(name, label)
         if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts_new` WHERE `id` = ?", {name})) then return true end
 
         return exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0) ~= nil
+    elseif (BankingSystem == "KORA_BANKING") then
+        if (exports["kora_banking"]:GetAccount(name)) then return true end
+
+        -- It has no account labels, and makes the accounts of every job and gang itself when it starts
+        return exports["kora_banking"]:CreateJobAccount(name, 0) ~= false
     elseif (BankingSystem) then
         local balance = Functions.society.get(name)
 
