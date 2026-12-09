@@ -146,6 +146,74 @@ local function ensureRcoreDoor(entry)
     return true
 end
 
+-- Doors added at runtime get an ID of lowercase letters, digits, - and _, so the name is turned into one
+---@param name string
+---@return string? doorId
+local function getKoraDoorId(name)
+    local doorId = name:lower():gsub("[^%w_-]", "-"):gsub("^[_-]+", ""):sub(1, 64)
+    if (doorId == "") then return nil end
+
+    return doorId
+end
+
+-- Its own config may key a door by any name, a door added at runtime has the name turned into an ID
+---@param name string
+---@return string? doorId
+local function findKoraDoorId(name)
+    if (exports["kora_doorlock"]:getDoor(name)) then return name end
+
+    local doorId = getKoraDoorId(name)
+    if (doorId and exports["kora_doorlock"]:getDoor(doorId)) then return doorId end
+
+    return nil
+end
+
+-- kora_doorlock loads its saved doors and takes new ones only once its database is ready, which it does not expose,
+-- so a door it does not have yet is added again until it takes it or the wait runs out
+---@param entry DoorlockEntry
+---@return boolean ensured
+---@return string? reason
+local function ensureKoraDoor(entry)
+    local doorId = getKoraDoorId(entry.name)
+    if (not doorId) then return false, "invalidDoor" end
+
+    local door = {
+        id = doorId,
+        label = entry.label or entry.name,
+        groups = entry.jobs and getJobGrades(entry.jobs) or nil,
+        locked = entry.locked ~= false,
+        distance = entry.distance,
+        automatic = entry.auto == true,
+    }
+
+    local doors = {}
+    for i = 1, #entry.doors do
+        local half = entry.doors[i]
+        doors[i] = {
+            model = getModelHash(half.model),
+            coords = half.coords,
+            heading = half.heading,
+        }
+    end
+
+    if (#doors == 1) then
+        door.model = doors[1].model
+        door.coords = doors[1].coords
+        door.heading = doors[1].heading
+    else
+        door.doors = doors
+    end
+
+    local timeoutAt = GetGameTimer() + startTimeout * 1000
+    while (true) do
+        if (findKoraDoorId(entry.name)) then return true end
+        if (exports["kora_doorlock"]:createDoor(door)) then return true end
+        if (GetGameTimer() >= timeoutAt) then return false, "doorNotAdded" end
+
+        Wait(500)
+    end
+end
+
 ---@param name string
 ---@param locked boolean
 ---@return boolean changed
@@ -179,6 +247,20 @@ local function setRcoreDoorLocked(name, locked)
 
     if (not isFound) then return false, "doorNotFound" end
     if (not isChanged) then return false, "doorNotChanged" end
+
+    return true
+end
+
+---@param name string
+---@param locked boolean
+---@return boolean changed
+---@return string? reason
+local function setKoraDoorLocked(name, locked)
+    local doorId = findKoraDoorId(name)
+    if (not doorId) then return false, "doorNotFound" end
+
+    -- Skips its access checks and changes the door linked to it as well
+    if (not exports["kora_doorlock"]:setDoorState(doorId, locked)) then return false, "doorNotChanged" end
 
     return true
 end
@@ -231,11 +313,12 @@ function Functions.doorlock.ensure(entry)
 
     if (DoorlockSystem == "ox_doorlock") then return ensureOxDoor(entry) end
     if (DoorlockSystem == "rcore_doorlock") then return ensureRcoreDoor(entry) end
+    if (DoorlockSystem == "kora_doorlock") then return ensureKoraDoor(entry) end
 
     return false, "doorlockUnavailable"
 end
 
--- Locks or unlocks a door for every player by the name it was added with, the door's config key in qb-doorlock
+-- Locks or unlocks a door for every player by the name it was added with, the door's config key in qb-doorlock and kora_doorlock
 ---@param name string
 ---@param locked boolean
 ---@return boolean changed
@@ -246,6 +329,7 @@ function Functions.doorlock.setLocked(name, locked)
 
     if (DoorlockSystem == "ox_doorlock") then return setOxDoorLocked(name, locked) end
     if (DoorlockSystem == "rcore_doorlock") then return setRcoreDoorLocked(name, locked) end
+    if (DoorlockSystem == "kora_doorlock") then return setKoraDoorLocked(name, locked) end
     if (DoorlockSystem == "qb-doorlock") then return setQbDoorLocked(name, locked) end
 
     return false, "doorlockUnavailable"

@@ -4,9 +4,11 @@ if (override == "none") then return end
 
 -- Exact overrides can use any resource name; this list only controls auto-detection order
 -- qb-doorlock is detected so Z.doorlock can tell its doors come from a config file instead
+-- kora_doorlock provides qb-doorlock, so it is listed before it
 local systems = {
     "ox_doorlock",
     "rcore_doorlock",
+    "kora_doorlock",
     "qb-doorlock",
 }
 
