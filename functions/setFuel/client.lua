@@ -21,6 +21,13 @@ function Functions.setFuel(veh, amount)
         return exports["Renewed-Fuel"]:SetFuel(veh, amount, fuelType)
     end
 
+    -- Its setFuel also sets the fuel type, so the vehicle keeps the one it has
+    if (FuelSystem == "TiFuel") then
+        local _, fuelType = exports["ti_fuel"]:getFuel(veh)
+
+        return exports["ti_fuel"]:setFuel(veh, amount, fuelType)
+    end
+
     SetVehicleFuelLevel(veh, amount)
 end
 
