@@ -19,6 +19,8 @@
 ---@field owner string @ Column holding the owner's character identifier
 ---@field properties string @ Column holding the vehicle properties as JSON
 ---@field model string @ SQL expression giving the model name, or its hash where the framework stores one
+---@field modelColumns string[] @ Columns a new vehicle's model name is written to, empty where only its properties hold it
+---@field modelHash? string @ Column a new vehicle's model hash is written to, nil where the framework writes none
 ---@field garage? string @ Column naming the garage a stored vehicle is in, nil where the framework keeps none
 ---@field stored string @ SQL condition a vehicle stored in a garage meets
 ---@field state FrameworkVehicleStateSchema @ How the framework writes whether a vehicle is out, stored or impounded
@@ -43,6 +45,7 @@ local schemas = {
             owner = "owner",
             properties = "vehicle",
             model = "IF(JSON_VALID(`vehicle`), JSON_UNQUOTE(JSON_EXTRACT(`vehicle`, '$.model')), NULL)",
+            modelColumns = {},
             stored = "`stored` = 1",
             state = {column = "stored", out = 0, stored = 1},
         },
@@ -57,6 +60,8 @@ local schemas = {
             owner = "citizenid",
             properties = "mods",
             model = "COALESCE(`hash`, `vehicle`)",
+            modelColumns = {"vehicle"},
+            modelHash = "hash",
             garage = "garage",
             stored = "`state` = 1",
             state = {column = "state", out = 0, stored = 1, impounded = 2},
@@ -72,6 +77,7 @@ local schemas = {
             owner = "citizenid",
             properties = "mods",
             model = "COALESCE(`hash`, `model`, `vehicle`)",
+            modelColumns = {"model", "vehicle"},
             garage = "garage_id",
             stored = "`state` = 'garaged'",
             state = {column = "state", out = "out", stored = "garaged", impounded = "impounded"},

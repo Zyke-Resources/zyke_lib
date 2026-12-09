@@ -145,7 +145,7 @@ A resource that needs the framework's tables or its needs should not compare `Fr
 | Field | What it holds |
 | --- | --- |
 | `characters` | `table`, `identifier` (column), `name` (SQL expression for the full name), `active` (SQL condition a character that was not deleted meets, nil where deleting removes the row) |
-| `vehicles` | `table`, `plate`, `owner` and `properties` (columns, the properties as JSON), `model` (SQL expression), `garage` (column, nil where the framework keeps none), `stored` (SQL condition a stored vehicle meets), `state` (how to write it: `column`, and the values `out`, `stored` and `impounded`, the last nil where the framework has none), `active` (as for characters), `ownerIsCharacter` (true where the owner column only takes an existing character, so a job or gang cannot own a vehicle there) |
+| `vehicles` | `table`, `plate`, `owner` and `properties` (columns, the properties as JSON), `model` (SQL expression), `modelColumns` (the columns a new vehicle's model name is written to, empty where only its properties hold it) and `modelHash` (the column its hash is written to, nil where the framework writes none), `garage` (column, nil where the framework keeps none), `stored` (SQL condition a stored vehicle meets), `state` (how to write it: `column`, and the values `out`, `stored` and `impounded`, the last nil where the framework has none), `active` (as for characters), `ownerIsCharacter` (true where the owner column only takes an existing character, so a job or gang cannot own a vehicle there) |
 | `needsInMetadata` | `true` when hunger, thirst and stress are player metadata: `Z.getPlayerData().metadata` on the client, written on the server with `Z.setPlayerMetadata(player, key, value)` |
 
 ```lua
