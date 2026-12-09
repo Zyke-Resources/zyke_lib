@@ -7,6 +7,12 @@
 ---@field name string @ SQL expression giving the full name
 ---@field active? string @ SQL condition a character that was not deleted meets, nil where deleting removes the row
 
+---@class FrameworkVehicleStateSchema
+---@field column string
+---@field out string | integer @ Written while the vehicle is out of its garage
+---@field stored string | integer @ Written while it is stored in a garage
+---@field impounded? string | integer @ Written while it is impounded, nil where the framework keeps no such state
+
 ---@class FrameworkVehicleSchema
 ---@field table string
 ---@field plate string @ Column
@@ -15,7 +21,9 @@
 ---@field model string @ SQL expression giving the model name, or its hash where the framework stores one
 ---@field garage? string @ Column naming the garage a stored vehicle is in, nil where the framework keeps none
 ---@field stored string @ SQL condition a vehicle stored in a garage meets
+---@field state FrameworkVehicleStateSchema @ How the framework writes whether a vehicle is out, stored or impounded
 ---@field active? string @ SQL condition a vehicle that was not deleted meets, nil where deleting removes the row
+---@field ownerIsCharacter? boolean @ The owner column only takes an existing character (a foreign key), so a job or gang cannot own a vehicle there
 
 ---@class FrameworkSchema
 ---@field characters FrameworkCharacterSchema
@@ -36,6 +44,7 @@ local schemas = {
             properties = "vehicle",
             model = "IF(JSON_VALID(`vehicle`), JSON_UNQUOTE(JSON_EXTRACT(`vehicle`, '$.model')), NULL)",
             stored = "`stored` = 1",
+            state = {column = "stored", out = 0, stored = 1},
         },
         needsInMetadata = false,
     },
@@ -50,6 +59,7 @@ local schemas = {
             model = "COALESCE(`hash`, `vehicle`)",
             garage = "garage",
             stored = "`state` = 1",
+            state = {column = "state", out = 0, stored = 1, impounded = 2},
         },
         needsInMetadata = true,
     },
@@ -64,18 +74,27 @@ local schemas = {
             model = "COALESCE(`hash`, `model`, `vehicle`)",
             garage = "garage_id",
             stored = "`state` = 'garaged'",
+            state = {column = "state", out = "out", stored = "garaged", impounded = "impounded"},
             active = "`deleted_at` IS NULL",
         },
         needsInMetadata = true,
     },
 }
 
--- Qbox keeps its characters and vehicles in QBCore's tables
-schemas.QBX = schemas.QB
+-- Qbox keeps its characters and vehicles in QBCore's tables, where qbx_vehicles ties each vehicle to a character
+local qbxVehicles = {ownerIsCharacter = true}
+for key, value in pairs(schemas.QB.vehicles) do
+    qbxVehicles[key] = value
+end
+
+schemas.QBX = {characters = schemas.QB.characters, vehicles = qbxVehicles, needsInMetadata = schemas.QB.needsInMetadata}
 
 -- Nil before the framework is known or for one the library does not support
 ---@return FrameworkSchema? schema
 function Functions.getFrameworkSchema()
+    -- Qbox's QBCore bridge runs as QB on Qbox's tables
+    if (Framework == "QB" and GetResourceState("qbx_core") == "started") then return schemas.QBX end
+
     return schemas[Framework]
 end
 

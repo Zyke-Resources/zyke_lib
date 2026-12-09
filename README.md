@@ -145,7 +145,7 @@ A resource that needs the framework's tables or its needs should not compare `Fr
 | Field | What it holds |
 | --- | --- |
 | `characters` | `table`, `identifier` (column), `name` (SQL expression for the full name), `active` (SQL condition a character that was not deleted meets, nil where deleting removes the row) |
-| `vehicles` | `table`, `plate`, `owner` and `properties` (columns, the properties as JSON), `model` (SQL expression), `garage` (column, nil where the framework keeps none), `stored` (SQL condition a stored vehicle meets), `active` (as for characters) |
+| `vehicles` | `table`, `plate`, `owner` and `properties` (columns, the properties as JSON), `model` (SQL expression), `garage` (column, nil where the framework keeps none), `stored` (SQL condition a stored vehicle meets), `state` (how to write it: `column`, and the values `out`, `stored` and `impounded`, the last nil where the framework has none), `active` (as for characters), `ownerIsCharacter` (true where the owner column only takes an existing character, so a job or gang cannot own a vehicle there) |
 | `needsInMetadata` | `true` when hunger, thirst and stress are player metadata: `Z.getPlayerData().metadata` on the client, written on the server with `Z.setPlayerMetadata(player, key, value)` |
 
 ```lua
@@ -158,7 +158,7 @@ if (vehicles.active) then query = query .. " AND " .. vehicles.active end
 
 A resource that drains hunger and thirst itself turns the framework's own drain off with `Z.setFrameworkNeedsDecay(false)` (server) and back on with `true` when it stops. Only Kora has such a switch (kora_core's needs module), so the call returns `false` and changes nothing on ESX, QBCore and Qbox.
 
-It is nil before the framework is known and for a framework the library does not support. Kora keeps the QBCore table names with other columns: the vehicle's `state` is `'out'`, `'garaged'` or `'impounded'` where QBCore stores 0, 1 or 2, the garage is in `garage_id`, the model is in `model` and `vehicle`, and characters and vehicles are kept with `deleted_at` set when they are deleted.
+It is nil before the framework is known and for a framework the library does not support. Qbox's QBCore bridge gets Qbox's schema. Kora keeps the QBCore table names with other columns: the vehicle's `state` is `'out'`, `'garaged'` or `'impounded'` where QBCore stores 0, 1 or 2, the garage is in `garage_id`, the model is in `model` and `vehicle`, and characters and vehicles are kept with `deleted_at` set when they are deleted.
 
 ### Gang
 
