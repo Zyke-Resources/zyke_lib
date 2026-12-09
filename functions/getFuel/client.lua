@@ -23,6 +23,8 @@ function Functions.getFuel(veh)
         fuel = exports["qb-fuel"]:GetFuel(veh)
     elseif (FuelSystem == "QSFuelStations") then
         fuel = exports["qs-fuelstations"]:GetFuel(veh)
+    elseif (FuelSystem == "BigDaddyFuel") then
+        fuel = exports["BigDaddy-Fuel"]:GetFuel(veh)
     else
         fuel = GetVehicleFuelLevel(veh)
     end
