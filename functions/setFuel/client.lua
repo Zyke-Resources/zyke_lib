@@ -9,6 +9,7 @@ function Functions.setFuel(veh, amount)
     if (FuelSystem == "LyreFuel") then return exports["lyre_fuel"]:SetFuel(veh, amount) end
     if (FuelSystem == "PSFuel") then return exports["ps-fuel"]:SetFuel(veh, amount) end
     if (FuelSystem == "QBFuel") then return exports["qb-fuel"]:SetFuel(veh, amount) end
+    if (FuelSystem == "QSFuelStations") then return exports["qs-fuelstations"]:SetFuel(veh, amount) end
 
     -- Requires obtaining the fuel type
     if (FuelSystem == "Renewed-Fuel") then

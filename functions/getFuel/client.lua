@@ -21,6 +21,8 @@ function Functions.getFuel(veh)
         fuel = exports["ps-fuel"]:GetFuel(veh)
     elseif (FuelSystem == "QBFuel") then
         fuel = exports["qb-fuel"]:GetFuel(veh)
+    elseif (FuelSystem == "QSFuelStations") then
+        fuel = exports["qs-fuelstations"]:GetFuel(veh)
     else
         fuel = GetVehicleFuelLevel(veh)
     end
