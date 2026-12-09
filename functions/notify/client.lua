@@ -1,3 +1,6 @@
+-- ms, for resources that need a duration
+local defaultLength = 5000
+
 -- Z.notify runs inside the calling resource, whose T only reads that resource's own locales
 ---@type table<string, string>
 local titles = {}
@@ -88,6 +91,12 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
 
     if (NotificationSystem == "WASABI_NOTIFY") then
         exports["wasabi_notify"]:notify(getTitle(), notifyStr, length, toInfoType(notifyType))
+
+        return
+    end
+
+    if (NotificationSystem == "OKOK") then
+        exports["okokNotify"]:Alert(getTitle(), notifyStr, length or defaultLength, toInfoType(notifyType))
 
         return
     end
