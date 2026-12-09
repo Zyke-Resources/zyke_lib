@@ -60,6 +60,10 @@ function Functions.hud.toggle(visible)
         exports["hex_hud_prem"]:HideHud(not visible)
     elseif (HudSystem == "bablo-hud") then
         if (visible) then exports["bablo-hud"]:ShowHud() else exports["bablo-hud"]:HideHud() end
+    elseif (HudSystem == "kora_hud") then
+        -- Its isVisible also reads false while it is down for its own reasons, such as the pause menu, so it is not
+        -- used as a getter. show only lifts the hide, it keeps the HUD down before the character has loaded
+        if (visible) then exports["kora_hud"]:show() else exports["kora_hud"]:hide() end
     elseif (not HudSystem) then
         DisplayHud(visible)
         DisplayRadar(visible)

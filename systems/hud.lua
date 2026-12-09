@@ -24,7 +24,9 @@ local systems = {
     "tgg-hud",
     "sync-hud",
     "hex_hud_prem",
-    "bablo-hud"
+    "bablo-hud",
+    -- Kora's own HUD, another HUD a Kora server runs beside it comes first
+    "kora_hud"
 }
 
 if (override ~= "auto") then
