@@ -209,6 +209,17 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "cd_garage") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            listKeys = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -287,6 +298,13 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
 
         -- Grants temporary control, and refuses vehicles mVehicle already manages
         return exports["mVehicle"]:AddTemporalVehicle(plyId, vehicle) == true
+    end
+
+    if (VehicleKeysSystem == "cd_garage") then
+        -- cd_garage keeps keys on the client and matches plates in the format its config sets
+        TriggerClientEvent("cd_garage:AddKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
+
+        return true
     end
 
     return false, "keyProviderUnavailable"
@@ -368,6 +386,13 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["mVehicle"]:AddTemporalVehicle(plyId, vehicle) == true
     end
 
+    if (VehicleKeysSystem == "cd_garage") then
+        -- cd_garage keeps keys on the client and matches plates in the format its config sets
+        TriggerClientEvent("cd_garage:AddKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
+
+        return true
+    end
+
     return false, "keyProviderUnavailable"
 end
 
@@ -389,7 +414,8 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
 
         return exports["qbx_vehiclekeys"]:HasKeys(plyId, vehicle) == true
     end
-    if (VehicleKeysSystem == "qs-vehiclekeys") then
+    -- These only check keys on the player's client
+    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "cd_garage") then
         local status, hasKey = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
             timeout = 3000,
             status = true,
@@ -464,6 +490,9 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
 
         -- Key fob items are not removed by this
         removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
+    elseif (VehicleKeysSystem == "cd_garage") then
+        TriggerClientEvent("cd_garage:RemoveKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
+        removed = true
     else
         return 0
     end
@@ -519,6 +548,9 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
 
         -- Key fob items are not removed by this
         removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
+    elseif (VehicleKeysSystem == "cd_garage") then
+        TriggerClientEvent("cd_garage:RemoveKeys", plyId, exports["cd_garage"]:GetCorrectPlateFormat(plate))
+        removed = true
     else
         return 0
     end
@@ -799,6 +831,17 @@ function Functions.vehicleKeys.getAccessiblePlates(plyId)
             plates[#plates + 1] = plate
         end
 
+        return normalizePlates(plates)
+    end
+
+    if (VehicleKeysSystem == "cd_garage") then
+        local status, plates = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
+            timeout = 3000,
+            status = true,
+        }, VehicleKeysSystem, "list")
+        if (not status or status.ok ~= true or type(plates) ~= "table") then return {} end
+
+        -- Its key check only runs on that same client, so checking each plate again would add nothing
         return normalizePlates(plates)
     end
 

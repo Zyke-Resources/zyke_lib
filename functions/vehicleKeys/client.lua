@@ -223,6 +223,18 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "cd_garage") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            listKeys = true,
+            lockControl = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -270,6 +282,11 @@ function Functions.vehicleKeys.has(identifier)
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plate) == true end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plate) == true end
     if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:doesPlayerOwnPlate(plate) == true end
+
+    if (VehicleKeysSystem == "cd_garage") then
+        -- cd_garage matches plates in the format its config sets
+        return exports["cd_garage"]:DoesPlayerHaveKeys(exports["cd_garage"]:GetCorrectPlateFormat(plate)) == true
+    end
 
     return false
 end
@@ -333,6 +350,12 @@ function Functions.vehicleKeys.give(identifier)
         return exports["mVehicle"]:AddTemporalVehicleClient(vehicle) == true
     end
 
+    if (VehicleKeysSystem == "cd_garage") then
+        TriggerEvent("cd_garage:AddKeys", exports["cd_garage"]:GetCorrectPlateFormat(plate))
+
+        return true
+    end
+
     return false
 end
 
@@ -376,6 +399,12 @@ function Functions.vehicleKeys.remove(identifier)
 
         -- Key fob items are not removed by this
         return exports["mk_vehiclekeys"]:RemoveKey(vehicle) ~= false
+    end
+
+    if (VehicleKeysSystem == "cd_garage") then
+        TriggerEvent("cd_garage:RemoveKeys", exports["cd_garage"]:GetCorrectPlateFormat(plate))
+
+        return true
     end
 
     return false
@@ -430,6 +459,19 @@ function Functions.vehicleKeys.getAccessiblePlates()
         return normalizePlates(plates)
     end
 
+    if (VehicleKeysSystem == "cd_garage") then
+        local keys = exports["cd_garage"]:GetKeysData()
+        if (type(keys) ~= "table") then return {} end
+
+        -- Keyed by plate, where has_key says whether the player holds that key
+        local plates = {}
+        for plate, data in pairs(keys) do
+            if (type(data) == "table" and data.has_key == true) then plates[#plates + 1] = plate end
+        end
+
+        return normalizePlates(plates)
+    end
+
     return {}
 end
 
@@ -465,6 +507,14 @@ function Functions.vehicleKeys.setLockState(vehicle, locked)
 
         -- T1GER reads the lock from its own decor, which the plain native leaves stale
         exports["t1ger_keys"]:SetVehicleLocked(vehicle, locked)
+
+        return true
+    end
+
+    if (VehicleKeysSystem == "cd_garage") then
+        if (not DoesEntityExist(vehicle) or GetEntityType(vehicle) ~= 2) then return false end
+
+        TriggerEvent(locked and "cd_garage:SetVehicleLocked" or "cd_garage:SetVehicleUnlocked", vehicle)
 
         return true
     end
