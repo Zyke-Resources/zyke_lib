@@ -25,7 +25,7 @@ if (override ~= "auto") then
                 print("^1========== [WARNING] ==========^7")
                 print(("^1> Banking override '%s' is set, but the resource is not started (state: %s)^7"):format(override, resState))
                 print("^1> Please make sure the resource is installed and started in your server.cfg^7")
-                print("^1> You can change this in dependency_override.lua^7")
+                print("^1> You can change this in dependency_override.lua or with a convar in server.cfg^7")
             else
                 BankingSystem = systems[i].variable
                 Functions.debug.internal("^2Using " .. override .. " as banking system (override)^7")
