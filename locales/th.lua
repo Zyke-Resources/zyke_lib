@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "ออกจากภารกิจในรายการ",
     ["missionExitArgName"] = "หมายเลข",
     ["missionExitArgHelp"] = "หมายเลขใต้ภารกิจ",
+    ["notificationTitle"] = "การแจ้งเตือน",
 }

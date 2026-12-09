@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Părăsește o misiune din listă",
     ["missionExitArgName"] = "număr",
     ["missionExitArgHelp"] = "Numărul de sub misiune",
+    ["notificationTitle"] = "Notificare",
 }

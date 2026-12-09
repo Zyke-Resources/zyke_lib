@@ -1,3 +1,29 @@
+-- Z.notify runs inside the calling resource, whose T only reads that resource's own locales
+---@type table<string, string>
+local titles = {}
+
+---@param language string
+---@return string? title
+local function readTitle(language)
+    -- The player picks the language, so it never reaches a file path unchecked
+    if (type(language) ~= "string" or not language:find("^[%a_%-]+$")) then return nil end
+
+    local source = LoadResourceFile(LibName, ("locales/%s.lua"):format(language))
+    local chunk = source and load(source, ("@@%s/locales/%s.lua"):format(LibName, language))
+    local strings = chunk and chunk()
+
+    return type(strings) == "table" and strings.notificationTitle or nil
+end
+
+-- Follows the language zyke_lib's own text is shown in
+---@return string title
+local function getTitle()
+    local language = LocalPlayer.state["zyke_lib:language"] or LibConfig.language or "en"
+    if (not titles[language]) then titles[language] = readTitle(language) or readTitle("en") or "" end
+
+    return titles[language]
+end
+
 ---@param key string
 ---@param formatting? any[] | string | number @ Values for the %s placeholders; a single value fills the only one
 ---@param length? number @ ms
@@ -40,7 +66,7 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
     if (NotificationSystem == "WASABI") then
         -- WasabiUIKit requires at least one title to maintain consistency.
         local data = {
-            title = 'Notification',
+            title = getTitle(),
             text = notifyStr,
             type = notifyType == "primary" and "info" or notifyType,
             time = length,

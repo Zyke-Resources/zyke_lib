@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "退出列表中的任务",
     ["missionExitArgName"] = "编号",
     ["missionExitArgHelp"] = "任务下方的编号",
+    ["notificationTitle"] = "通知",
 }

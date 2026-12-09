@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Eine Mission aus der Liste verlassen",
     ["missionExitArgName"] = "nummer",
     ["missionExitArgHelp"] = "Die Nummer unter der Mission",
+    ["notificationTitle"] = "Benachrichtigung",
 }

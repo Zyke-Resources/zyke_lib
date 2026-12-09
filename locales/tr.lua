@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Listedeki bir görevden çık",
     ["missionExitArgName"] = "numara",
     ["missionExitArgHelp"] = "Görevin altındaki numara",
+    ["notificationTitle"] = "Bildirim",
 }

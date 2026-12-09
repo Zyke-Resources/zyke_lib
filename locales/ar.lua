@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "مغادرة مهمة من القائمة",
     ["missionExitArgName"] = "رقم",
     ["missionExitArgHelp"] = "الرقم أسفل المهمة",
+    ["notificationTitle"] = "إشعار",
 }

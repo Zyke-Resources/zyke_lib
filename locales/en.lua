@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Leave a mission in the tracker",
     ["missionExitArgName"] = "number",
     ["missionExitArgHelp"] = "The number under the mission",
+    ["notificationTitle"] = "Notification",
 }

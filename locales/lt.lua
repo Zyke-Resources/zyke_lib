@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Palikti misiją iš sąrašo",
     ["missionExitArgName"] = "numeris",
     ["missionExitArgHelp"] = "Numeris po misija",
+    ["notificationTitle"] = "Pranešimas",
 }

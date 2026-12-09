@@ -11,4 +11,5 @@ return {
     ["missionExitHelp"] = "Lämna ett uppdrag i listan",
     ["missionExitArgName"] = "nummer",
     ["missionExitArgHelp"] = "Numret under uppdraget",
+    ["notificationTitle"] = "Avisering",
 }
