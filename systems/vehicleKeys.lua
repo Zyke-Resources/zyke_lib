@@ -8,6 +8,7 @@ local systems = {
     "zyke_vehiclekeys",
     "jg-vehiclekeys",
     "MrNewbVehicleKeys",
+    "vehicles_keys",
     "qb-vehiclekeys",
     "qbx_vehiclekeys",
     "qs-vehiclekeys",

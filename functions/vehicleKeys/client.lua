@@ -180,6 +180,18 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "vehicles_keys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            listKeys = true,
+            identifierAccess = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -212,6 +224,7 @@ function Functions.vehicleKeys.has(identifier)
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:HasKey(plate) == true end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plate) == true end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plate) == true end
+    if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:doesPlayerOwnPlate(plate) == true end
 
     return false
 end
@@ -244,6 +257,12 @@ function Functions.vehicleKeys.give(identifier)
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:addKey(plate) ~= false end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plate) ~= false end
 
+    if (VehicleKeysSystem == "vehicles_keys") then
+        TriggerServerEvent("vehicles_keys:selfGiveVehicleKeys", plate)
+
+        return true
+    end
+
     return false
 end
 
@@ -274,6 +293,12 @@ function Functions.vehicleKeys.remove(identifier)
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:RemoveKey(plate) ~= false end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:removeKey(plate) ~= false end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plate) ~= false end
+
+    if (VehicleKeysSystem == "vehicles_keys") then
+        TriggerServerEvent("vehicles_keys:selfRemoveKeys", plate)
+
+        return true
+    end
 
     return false
 end
@@ -313,6 +338,19 @@ function Functions.vehicleKeys.getAccessiblePlates()
 
     if (VehicleKeysSystem == "qbx_vehiclekeys" or VehicleKeysSystem == "qs-vehiclekeys") then return {} end
     if (VehicleKeysSystem == "wasabi_carlock") then return normalizePlates(exports["wasabi_carlock"]:GetAllKeys() or {}) end
+
+    if (VehicleKeysSystem == "vehicles_keys") then
+        local keys = exports["vehicles_keys"]:getOwnedVehiclePlates()
+        if (type(keys) ~= "table") then return {} end
+
+        -- Keyed by plate, with the key type and model as the value
+        local plates = {}
+        for plate in pairs(keys) do
+            plates[#plates + 1] = plate
+        end
+
+        return normalizePlates(plates)
+    end
 
     return {}
 end

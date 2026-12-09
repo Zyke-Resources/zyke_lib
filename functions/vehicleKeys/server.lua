@@ -165,6 +165,19 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "vehicles_keys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            giveTemporaryKey = true,
+            removeKey = true,
+            hasKey = true,
+            listKeys = true,
+            identifierAccess = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -225,10 +238,14 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
         return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plyId, plate) ~= false
     end
 
+    if (VehicleKeysSystem == "vehicles_keys") then
+        return exports["vehicles_keys"]:giveVehicleKeysToPlayerId(plyId, plate, "owned") ~= false
+    end
+
     return false, "keyProviderUnavailable"
 end
 
--- zyke_vehiclekeys has temporary grants; external providers use their normal key grant
+-- zyke_vehiclekeys and vehicles_keys have temporary grants; other providers use their normal key grant
 ---@param plyId PlayerId
 ---@param rawPlate string
 ---@param skipCanGiveCheck? boolean @ Bypasses the provider hook that authorizes temporary grants
@@ -284,6 +301,10 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plyId, plate) ~= false
     end
 
+    if (VehicleKeysSystem == "vehicles_keys") then
+        return exports["vehicles_keys"]:giveVehicleKeysToPlayerId(plyId, plate, "temporary") ~= false
+    end
+
     return false, "keyProviderUnavailable"
 end
 
@@ -316,6 +337,7 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:HasKey(plyId, plate) == true end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plyId, plate) == true end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plyId, plate) == true end
+    if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:isPlayerOwnerOfVehiclePlate(plyId, plate, false) == true end
 
     return false
 end
@@ -357,6 +379,8 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
         removed = exports["Renewed-Vehiclekeys"]:removeKey(plyId, plate)
     elseif (VehicleKeysSystem == "MrNewbVehicleKeys") then
         removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
+    elseif (VehicleKeysSystem == "vehicles_keys") then
+        removed = exports["vehicles_keys"]:removeKeysFromPlayerId(plyId, plate)
     else
         return 0
     end
@@ -404,6 +428,8 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
         removed = exports["Renewed-Vehiclekeys"]:removeKey(plyId, plate)
     elseif (VehicleKeysSystem == "MrNewbVehicleKeys") then
         removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
+    elseif (VehicleKeysSystem == "vehicles_keys") then
+        removed = exports["vehicles_keys"]:removeKeysFromPlayerId(plyId, plate)
     else
         return 0
     end
@@ -660,6 +686,19 @@ function Functions.vehicleKeys.getAccessiblePlates(plyId)
 
         for i = 1, #items do
             plates[#plates + 1] = items[i].metadata and items[i].metadata.plate
+        end
+
+        return normalizePlates(plates)
+    end
+
+    if (VehicleKeysSystem == "vehicles_keys") then
+        local keys = exports["vehicles_keys"]:getPlayerIdKeys(plyId)
+        if (type(keys) ~= "table") then return {} end
+
+        -- Keyed by plate, with the key type and model as the value
+        local plates = {}
+        for plate in pairs(keys) do
+            plates[#plates + 1] = plate
         end
 
         return normalizePlates(plates)
