@@ -35,6 +35,18 @@ function Formatting.formatPlayerGang(rawGang, additionalData)
         }
 
         return formattedGang
+    elseif (Framework == "KORA") then
+        if (not rawGang or not rawGang.grade) then return nil end
+
+        -- Kora counts grades from 1, zyke_lib from 0 as QBCore does, which Kora's own QBCore layer also hands out
+        return {
+            name = rawGang.name,
+            label = rawGang.label,
+            grade = {
+                level = math.max((tonumber(rawGang.grade.level) or 1) - 1, 0),
+                name = rawGang.grade.name,
+            }
+        }
     end
 
     return nil

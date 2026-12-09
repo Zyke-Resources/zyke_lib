@@ -15,6 +15,7 @@ function Functions.getGang(player)
     end
 
     if (Framework == "QB" or Framework == "QBX") then return Formatting.formatPlayerGang(playerData.PlayerData.gang) end
+    if (Framework == "KORA") then return Formatting.formatPlayerGang(playerData.gang) end
 
     return nil
 end

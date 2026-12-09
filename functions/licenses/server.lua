@@ -14,6 +14,22 @@ local qbxLicenseLabels = {
     weapon = "Weapon licence",
 }
 
+-- Kora gives a character these, in the same place
+local koraLicenseLabels = {
+    driver = "Driver's licence",
+    weapon = "Weapon licence",
+}
+
+-- The live character's licences, or the stored ones through Kora's own load while it is offline
+---@param identifier CharacterIdentifier
+---@return table<string, boolean>? held
+local function getKoraLicences(identifier)
+    local player = Functions.getPlayerData(identifier) or Functions.getOfflinePlayer(identifier)
+    local metadata = player and player.metadata
+
+    return type(metadata) == "table" and metadata.licences or nil
+end
+
 ---@class CharacterLicense
 ---@field id string
 ---@field label string
@@ -40,13 +56,20 @@ function Functions.licenses.get(identifier)
         return licenses
     end
 
-    if (Framework ~= "QB" and Framework ~= "QBX") then return nil end
+    if (Framework ~= "QB" and Framework ~= "QBX" and Framework ~= "KORA") then return nil end
 
-    local labels = Framework == "QBX" and qbxLicenseLabels or qbLicenseLabels
-    local player = Functions.getPlayerData(identifier)
-    local held = player and player.PlayerData.metadata.licences
+    local labels = Framework == "QBX" and qbxLicenseLabels or Framework == "KORA" and koraLicenseLabels or qbLicenseLabels
+    local held = nil
 
-    if (not held) then
+    if (Framework == "KORA") then
+        held = getKoraLicences(identifier)
+    else
+        local player = Functions.getPlayerData(identifier)
+
+        held = player and player.PlayerData.metadata.licences
+    end
+
+    if (not held and Framework ~= "KORA") then
         local stored = MySQL.scalar.await("SELECT JSON_EXTRACT(`metadata`, '$.licences') FROM `players` WHERE `citizenid` = ?", {identifier})
 
         held = type(stored) == "string" and json.decode(stored) or nil
@@ -82,6 +105,29 @@ function Functions.licenses.remove(identifier, id)
         if (GetResourceState("esx_license") ~= "started") then return false end
 
         return (tonumber(MySQL.update.await("DELETE FROM `user_licenses` WHERE `type` = ? AND `owner` = ?", {id, identifier})) or 0) > 0
+    end
+
+    if (Framework == "KORA") then
+        local plyId = Functions.getPlayerId(identifier)
+
+        if (plyId) then
+            local licences = exports["kora_core"]:getMetaData(plyId, "licences")
+            if (type(licences) ~= "table") then licences = {} end
+
+            licences[id] = false
+
+            return exports["kora_core"]:setMetaData(plyId, "licences", licences) == true
+        end
+
+        -- Kora refuses an offline write while the character is busy or online, so a write it refused returns false
+        local player = Functions.getOfflinePlayer(identifier)
+        if (not player) then return false end
+
+        player.metadata = type(player.metadata) == "table" and player.metadata or {}
+        player.metadata.licences = type(player.metadata.licences) == "table" and player.metadata.licences or {}
+        player.metadata.licences[id] = false
+
+        return exports["kora_core"]:saveOfflinePlayer(player, {"metadata"}) == true
     end
 
     if (Framework ~= "QB" and Framework ~= "QBX") then return false end

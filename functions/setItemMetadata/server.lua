@@ -65,6 +65,17 @@ function Functions.setItemMetadata(plyId, slot, metadata)
         player.Functions.SetPlayerData("items", inv)
 
         return
+    elseif (Framework == "KORA") then
+        -- kora_core's own inventory has no metadata setter, its slot is replaced within the inventory it holds
+        if (type(plyId) ~= "number") then return false end
+
+        local items = exports["kora_core"]:getPlayerData(plyId, {"items"})
+        local slotItem = type(items) == "table" and items[slot]
+        if (not slotItem) then return false end
+
+        slotItem.info = metadata
+
+        return exports["kora_core"]:setItems(plyId, items) == true
     elseif (Framework == "ESX") then
         -- Note that ESX does not offer such a feature by default
         -- If you are using ESX and any other inventory than ox_inventory, you will have to edit this yourself

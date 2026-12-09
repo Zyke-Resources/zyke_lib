@@ -58,6 +58,16 @@ function Functions.removeItem(player, item, amount, metadata)
         end
 
         return true
+    elseif (Framework == "KORA") then
+        -- kora_core passes it on to kora_inventory, or takes it from its own inventory without it, removing nothing when
+        -- the player has too few
+        local plyId = Functions.getPlayerId(player)
+
+        for i = 1, #toRemove do
+            if (exports["kora_core"]:removeItem(plyId, toRemove[i].name, toRemove[i].amount) ~= true) then return false end
+        end
+
+        return true
     end
 
     return true

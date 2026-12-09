@@ -7,6 +7,14 @@ function Functions.getGangs()
     if (Framework == "QB") then return QB.Shared.Gangs or {} end
     if (Framework == "QBX") then return exports["qbx_core"]:GetGangs() end
 
+    if (Framework == "KORA") then
+        -- Kora lists its gangs in an array, they are keyed by name here as the other frameworks key them
+        local gangs = {}
+        for _, gang in ipairs(exports["kora_core"]:allShared("gangs")) do gangs[gang.name] = gang end
+
+        return gangs
+    end
+
     return {}
 end
 

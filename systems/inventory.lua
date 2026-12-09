@@ -80,6 +80,11 @@ local function fetchItems()
             end
         elseif (Framework == "QB") then
             items = QB.Shared.Items
+        elseif (Framework == "KORA") then
+            -- kora_core lists items and weapons as two arrays, they are keyed by name here as QBCore keys its items
+            for _, registry in ipairs({"items", "weapons"}) do
+                for _, item in ipairs(exports["kora_core"]:allShared(registry)) do items[item.name] = item end
+            end
         end
     end
 
@@ -131,6 +136,31 @@ local _, items = awaitItems()
 if (Inventory == selectedInventory) then
     Inventory = Inventory or "DEFAULT"
     Items = items
+end
+
+-- kora_core's client receives its registries after it has started
+AddEventHandler("kora_core:registry:synced", function()
+    if (Framework ~= "KORA" or Inventory ~= "DEFAULT") then return end
+
+    Items = fetchItems()
+end)
+
+-- kora_core sends every item registered or removed while the server runs
+---@param name string @ Registry name
+---@param action string @ "remove", or an addition or change
+---@param key string
+---@param record? table
+local function onKoraRegistryChange(name, action, key, record)
+    if (Framework ~= "KORA" or Inventory ~= "DEFAULT" or type(Items) ~= "table") then return end
+    if (name ~= "items" and name ~= "weapons") then return end
+
+    Items[key] = action ~= "remove" and record or nil
+end
+
+if (Context == "server") then
+    AddEventHandler("kora_core:registry:delta", onKoraRegistryChange)
+else
+    RegisterNetEvent("kora_core:registry:delta", onKoraRegistryChange)
 end
 
 AddEventHandler("one_inventory:onDefinitionsUpdated", function()

@@ -44,6 +44,9 @@ function Functions.addItem(player, item, amount, metadata)
         elseif (Framework == "QBX") then
             -- Qbox only runs with ox_inventory
             if (not exports["ox_inventory"]:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, items[i].metadata)) then return false end
+        elseif (Framework == "KORA") then
+            -- kora_core passes it on to kora_inventory, or adds it to its own inventory without it
+            if (exports["kora_core"]:addItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata) ~= true) then return false end
         end
     end
 

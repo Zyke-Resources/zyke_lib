@@ -21,6 +21,7 @@ Please be aware that heavily modified servers may cause our library to struggle 
 - ESX
 - QBCore
 - Qbox
+- Kora
 
 ## Inventory Support
 
@@ -133,6 +134,10 @@ The `Framework` global is `"ESX"` for es_extended, `"QB"` for qb-core and `"QBX"
 
 On a Qbox server `"auto"` selects `"qbx_core"`. Set `framework = "qb-core"` (or `setr zyke_framework "qb-core"`) to keep using Qbox's QBCore bridge instead, with `Framework` set to `"QB"` as before Qbox was supported directly, for example while another resource you run still only checks for `"QB"`. With `qbx:enablebridge` set to `false` there is no bridge to use, so that override selects `"qbx_core"`.
 
+`Framework` is `"KORA"` for kora_core. The library calls kora_core's own exports and events, never its QBCore layer. Kora's player data is flat, so a `Character` on Kora is kora_core's player data itself (`player.citizenid`, `player.job`), not a QBCore player object. Kora counts job and gang grades from 1; `Z.getJob` and `Z.getGang` give the level counted from 0, as on QBCore and as Kora's QBCore layer gives it, so `grades[level + 1]` of `Z.getJobData` is the player's grade and a `minGrade` written for QBCore means the same grade. Items go through kora_core's inventory functions, which pass them on to kora_inventory, or keep them in kora_core's own inventory while kora_inventory is not started.
+
+kora_core answers to `qb-core`, so `"auto"` selects `"kora_core"` on a Kora server, and the `"qb-core"` override does too: the QBCore branches read `players` and `player_vehicles` as QBCore keeps them, which Kora does not.
+
 ### Gang
 
 Currently unused
@@ -157,7 +162,7 @@ Each system supports the following values:
 
 | System | Options |
 |---|---|
-| `framework` | `"auto"`, `"es_extended"`, `"qbx_core"`, `"qb-core"` |
+| `framework` | `"auto"`, `"es_extended"`, `"kora_core"`, `"qbx_core"`, `"qb-core"` |
 | `inventory` | `"auto"`, `"qs-inventory"`, `"ox_inventory"`, `"tgiann-inventory"`, `"codem-inventory"`, `"core_inventory"`, `"one_inventory"` |
 | `target` | `"auto"`, `"ox_target"`, `"qb-target"` |
 
@@ -169,7 +174,7 @@ Each system supports the following values:
 | `fuel` | `"auto"`, `"none"`, `"ox_fuel"`, `"LegacyFuel"`, `"cdn-fuel"`, `"lc_fuel"`, `"rcore_fuel"`, `"Renewed-Fuel"`, `"lyre_fuel"`, `"ps-fuel"`, `"qb-fuel"`, `"qs-fuelstations"`, `"BigDaddy-Fuel"`, `"esx-sna-fuel"`, `"ti_fuel"` |
 | `vehicleKeys` | `"auto"`, `"none"`, `"zyke_vehiclekeys"`, `"jg-vehiclekeys"`, `"MrNewbVehicleKeys"`, `"vehicles_keys"`, `"mk_vehiclekeys"`, `"t1ger_keys"`, `"qb-vehiclekeys"`, `"qbx_vehiclekeys"`, `"qs-vehiclekeys"`, `"wasabi_carlock"`, `"Renewed-Vehiclekeys"`, `"mVehicle"`, `"cd_garage"`, `"okokGarage"` |
 | `doorlock` | `"auto"`, `"none"`, `"ox_doorlock"`, `"rcore_doorlock"`, `"qb-doorlock"` |
-| `death` | `"auto"`, `"none"`, `"sky_ambulancejob"`, `"wasabi_ambulance"`, `"wasabi_ambulance_v2"`, `"osp_ambulance"` |
+| `death` | `"auto"`, `"none"`, `"sky_ambulancejob"`, `"wasabi_ambulance"`, `"wasabi_ambulance_v2"`, `"osp_ambulance"`, `"kora_ambulance"` |
 | `hud` | `"auto"`, `"none"`, or any HUD listed under [HUD Visibility](#hud-visibility) |
 | `banking` | `"auto"`, `"none"`, `"tgg-banking"`, `"Renewed-Banking"`, `"RxBanking"`, `"okokBanking"`, `"bablo-banking"`, `"sky_banking"`, `"kartik-banking"`, `"lation_banking"` |
 | `notification` | `"auto"`, `"none"`, `"wasabi_notify"`, `"okokNotify"`, `"brutal_notify"`, `"t-notify"`, `"pNotify"`, `"mythic_notify"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"`. A notification's position is used by `ox_lib`, `lation_ui` and `pNotify`, the others show notifications where they are configured to |
@@ -409,6 +414,7 @@ With no appearance resource found, `restore` returns `false` and the outfit stay
 | `zyke_status` | `hunger`, `thirst`, `stress`, `drunk`, `caffeine` and `cold` through its `GetStatus` export. `high` and `addiction` are kept per substance with no value of their own, so they answer the highest substance's through its `GetAllRawStatuses` export: the strongest active high, and the highest addiction level (not the satisfaction) |
 | `esx_status` | Every status registered with it, through its `esx_status:getStatus` server event, as its `percent`. `drunk` comes from `esx_optionalneeds`, `hunger` and `thirst` from `esx_basicneeds`. Statuses a client registers reach the server with the client's periodic update, up to about 30 seconds late |
 | None, on QBCore or Qbox | `hunger`, `thirst` and `stress` from the player's metadata (on Qbox from the player's state bag, where Qbox keeps the live value) |
+| None, on Kora | `hunger`, `thirst` and `stress` from the player's metadata, through kora_core's `getMetaData` |
 | None, on ESX | Nothing |
 
 QBCore and Qbox have no drunk value a server can read: `qb-smallresources` and `qbx_smallresources` count drinks in a client-side counter only. Run a status resource that has one, such as `zyke_status`.

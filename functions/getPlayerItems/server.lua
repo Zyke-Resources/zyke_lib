@@ -34,6 +34,8 @@ function Functions.getPlayerItems(player, toInclude, options)
             inventory = player?.inventory or {}
         elseif (Framework == "QB") then
             inventory = player?.PlayerData?.items or {}
+        elseif (Framework == "KORA") then
+            inventory = player.items or {}
         end
     end
 

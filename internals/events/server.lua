@@ -16,6 +16,13 @@ elseif (Framework == "ESX") then
         TriggerEvent("zyke_lib:OnCharacterLogout", src, "unload")
         TriggerClientEvent("zyke_lib:OnCharacterLogout", src, "unload")
     end)
+elseif (Framework == "KORA") then
+    -- Fired on a logout or character switch, never on a disconnect, which playerDropped covers
+    ---@param plyId PlayerId
+    AddEventHandler("kora_core:server:playerLoggedOut", function(plyId)
+        TriggerEvent("zyke_lib:OnCharacterLogout", plyId, "unload")
+        TriggerClientEvent("zyke_lib:OnCharacterLogout", plyId, "unload")
+    end)
 end
 
 -- When you select a character
@@ -35,6 +42,17 @@ elseif (Framework == "ESX") then
 
         -- ESX sends the client its player data after this event, and es_extended errors on a money change that gets there first
         Wait(0)
+
+        TriggerEvent("zyke_lib:OnCharacterSelect", plyId, player)
+    end)
+elseif (Framework == "KORA") then
+    ---@param plyId PlayerId
+    ---@param citizenId string
+    AddEventHandler("kora_core:server:playerLoaded", function(plyId, citizenId)
+        local player = Functions.getPlayerData(plyId)
+        if (not player) then return end
+
+        Player(plyId).state:set("zyke_lib:identifier", citizenId, true)
 
         TriggerEvent("zyke_lib:OnCharacterSelect", plyId, player)
     end)
@@ -59,6 +77,36 @@ elseif (Framework == "ESX") then
     AddEventHandler("esx:setJob", function(source, job)
         TriggerEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
         TriggerClientEvent("zyke_lib:OnJobUpdate", source, Formatting.formatPlayerJob(job))
+    end)
+end
+
+if (Framework == "KORA") then
+    -- Fired by every job change, kora_multijob's included, with Kora's own job
+    ---@param plyId PlayerId
+    ---@param job table
+    AddEventHandler("kora_core:server:jobUpdate", function(plyId, job)
+        local formatted = Formatting.formatPlayerJob(job)
+
+        TriggerEvent("zyke_lib:OnJobUpdate", plyId, formatted)
+        TriggerClientEvent("zyke_lib:OnJobUpdate", plyId, formatted)
+    end)
+
+    ---@param plyId PlayerId
+    AddEventHandler("kora_core:server:dutyChange", function(plyId)
+        local job = Functions.getJob(plyId)
+        if (not job) then return end
+
+        TriggerEvent("zyke_lib:OnJobUpdate", plyId, job)
+        TriggerClientEvent("zyke_lib:OnJobUpdate", plyId, job)
+    end)
+
+    -- Kora has no gang event of its own, it fires QBCore's with grades counted from 0, so its own gang is read instead
+    ---@param plyId PlayerId
+    AddEventHandler("QBCore:Server:OnGangUpdate", function(plyId)
+        local gang = Functions.getGang(plyId)
+
+        TriggerEvent("zyke_lib:OnGangUpdate", plyId, gang)
+        TriggerClientEvent("zyke_lib:OnGangUpdate", plyId, gang)
     end)
 end
 

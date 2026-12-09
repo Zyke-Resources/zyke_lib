@@ -90,6 +90,10 @@ function Functions.setVehicleMods(veh, mods)
     elseif (Framework == "QBX") then
         -- Qbox has no vehicle properties of its own, it uses ox_lib's
         exports["ox_lib"]:setVehicleProperties(veh, mods)
+    elseif (Framework == "KORA") then
+        -- kora_lib raises an error on a field of the wrong type, which a mod saved by another script can hold
+        local success, err = pcall(function() return exports["kora_lib"]:vehicle_setProperties(veh, mods) end)
+        if (not success) then Functions.debug.internal(("^1setVehicleMods: kora_lib refused the mods: %s^7"):format(tostring(err))) end
     end
 
     -- Frameworks also apply modLivery as the native livery, and unset native liveries spawn randomized

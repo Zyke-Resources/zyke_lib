@@ -11,6 +11,24 @@ local systems = {
             Wait(50)
         until success
     end},
+    -- Above qb-core and qbx_core, as kora_core answers to qb-core. Its exports are registered once its modules have
+    -- loaded, and its server reports when its player module is ready
+    {fileName = "kora_core", variable = "KORA", fetching = function(fileName)
+        local ready = false
+
+        repeat
+            local success, result = pcall(function()
+                if (Context == "server") then return exports[fileName]:isCoreReady() end
+
+                exports[fileName]:getPlayerData()
+
+                return true
+            end)
+
+            ready = success and result == true
+            if (not ready) then Wait(50) end
+        until ready
+    end},
     -- Above qb-core, which qbx_core also answers to. Qbox has no core object, so this waits until its exports answer
     -- On the client, qbx_core registers GetPlayerData after a callback it awaits while starting
     {fileName = "qbx_core", variable = "QBX", fetching = function(fileName)
@@ -41,6 +59,13 @@ if (override == "qb-core" and GetResourceState("qbx_core") ~= "missing" and GetC
     print("^3[zyke_lib] The framework override is qb-core, but qbx_core's QBCore bridge is off (qbx:enablebridge), so qbx_core is used^7")
 
     override = "qbx_core"
+end
+
+-- kora_core answers to qb-core, and zyke_lib's QBCore branches read QBCore's tables, which Kora keeps differently
+if (override == "qb-core" and GetResourceState("kora_core") ~= "missing") then
+    print("^3[zyke_lib] The framework override is qb-core, but qb-core is kora_core on this server, so kora_core is used^7")
+
+    override = "kora_core"
 end
 
 if (override ~= "auto") then

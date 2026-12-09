@@ -29,7 +29,7 @@ function Functions.getPlayerItems(toInclude, options)
 
         if (Framework == "ESX") then
             inventory = player?.inventory or {}
-        elseif (Framework == "QB") then
+        elseif (Framework == "QB" or Framework == "KORA") then
             inventory = player?.items or {}
         end
     end

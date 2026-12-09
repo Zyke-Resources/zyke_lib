@@ -43,6 +43,8 @@ function Functions.getInventorySlot(plyId, slot)
         return nil
    end
 
+   if (Framework == "KORA") then return Formatting.formatItem(exports["kora_core"]:getItemBySlot(plyId, slot)) end
+
    error("Your inventory does not support this function.")
 end
 

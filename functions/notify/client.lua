@@ -175,6 +175,18 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
         return
     end
 
+    if (Framework == "KORA") then
+        -- kora_lib takes info, success, warning or error, and a whole number of ms up to its configured maximum
+        exports["kora_lib"]:notify_send({
+            message = notifyStr,
+            type = toInfoType(notifyType),
+            duration = math.max(1, math.floor(tonumber(length) or defaultLength)),
+            position = position,
+        })
+
+        return
+    end
+
     if (Framework == "ESX") then
         if (notifyType == "primary") then notifyType = "info" end
         if (notifyType == "warning") then notifyType = "error" end

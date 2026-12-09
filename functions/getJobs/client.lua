@@ -7,6 +7,14 @@ function Functions.getJobs()
     if (Framework == "QB") then return QB.Shared.Jobs end
     if (Framework == "QBX") then return exports["qbx_core"]:GetJobs() end
 
+    if (Framework == "KORA") then
+        -- Kora lists its jobs in an array, they are keyed by name here as the other frameworks key them
+        local jobs = {}
+        for _, job in ipairs(exports["kora_core"]:allShared("jobs")) do jobs[job.name] = job end
+
+        return jobs
+    end
+
     return {}
 end
 

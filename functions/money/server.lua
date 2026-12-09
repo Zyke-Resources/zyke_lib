@@ -12,6 +12,8 @@ local function translateAccount(account)
         ["QB"] = {"cash", "bank", "dirty_cash"},
         -- Qbox has no dirty money account, ox_inventory's black_money item stands in for it
         ["QBX"] = {"cash", "bank", "black_money"},
+        -- Kora has no dirty money account either
+        ["KORA"] = {"cash", "bank", "black_money"},
         ["ESX"] = {"money", "bank", "black_money"}
     }
 
@@ -66,6 +68,9 @@ function Functions.money.add(player, account, amount, details)
     if (Framework == "QB") then return player.Functions.AddMoney(account, amount, details) ~= false end
     if (Framework == "QBX") then return exports["qbx_core"]:AddMoney(player.PlayerData.citizenid, account, amount, details) == true end
 
+    -- Kora's optional tax on money can credit less than the amount
+    if (Framework == "KORA") then return exports["kora_core"]:addMoney(player.source, account, amount, details) == true end
+
     return false
 end
 
@@ -92,6 +97,9 @@ function Functions.money.get(player, account)
 
     if (Framework == "ESX") then return player.getAccount(account).money end
     if (Framework == "QB" or Framework == "QBX") then return player.PlayerData.money[account] end
+
+    -- Kora's cash can be an item in kora_inventory, which leaves the money table at 0, so it is asked
+    if (Framework == "KORA") then return (exports["kora_core"]:getMoney(player.source, account)) end
 
     return nil
 end
@@ -136,6 +144,14 @@ function Functions.money.remove(player, account, amount, details)
         return exports["qbx_core"]:RemoveMoney(player.PlayerData.citizenid, account, amount, details) == true
     end
 
+    -- kora_core lets an account go below zero when its config allows it, so the balance is checked here
+    if (Framework == "KORA") then
+        local balance = exports["kora_core"]:getMoney(player.source, account)
+        if (type(balance) ~= "number" or balance < amount) then return false end
+
+        return exports["kora_core"]:removeMoney(player.source, account, amount, details) == true
+    end
+
     return false
 end
 
@@ -170,6 +186,20 @@ function Functions.money.getAccounts()
 
         -- With nobody loaded these are the money types qbx_core ships with
         for name in pairs(money or {cash = 0, bank = 0, crypto = 0}) do
+            accounts[#accounts + 1] = {name = name, label = name}
+        end
+    elseif (Framework == "KORA") then
+        -- kora_core exports no config, but every character holds all of its money types, so a loaded one is read
+        local money = nil
+        local players = Functions.getPlayers()
+
+        for i = 1, #players do
+            money = exports["kora_core"]:getPlayerData(players[i], {"money"})
+            if (type(money) == "table") then break end
+        end
+
+        -- With nobody loaded these are the money types kora_core ships with
+        for name in pairs(type(money) == "table" and money or {cash = 0, bank = 0, crypto = 0}) do
             accounts[#accounts + 1] = {name = name, label = name}
         end
     end

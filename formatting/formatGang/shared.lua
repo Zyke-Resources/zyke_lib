@@ -38,6 +38,31 @@ function Formatting.formatGang(rawGang)
             grades = grades,
             bossRanks = bossRanks
         }
+    elseif (Framework == "KORA") then
+        -- Kora lists its grades from 1, as zyke_lib does, and they carry no label
+        ---@type GangGrade[]
+        local grades = {}
+
+        ---@type table<string, boolean>
+        local bossRanks = {}
+
+        for i, value in ipairs(rawGang.grades or {}) do
+            if (value.isboss) then bossRanks[value.name] = true end
+
+            grades[i] = {
+                name = value.name,
+                label = value.name,
+                boss = value.isboss == true
+            }
+        end
+
+        ---@type Gang
+        return {
+            name = rawGang.name,
+            label = rawGang.label,
+            grades = grades,
+            bossRanks = bossRanks
+        }
     end
 
     return nil

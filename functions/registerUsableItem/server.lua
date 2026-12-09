@@ -39,6 +39,13 @@ function Functions.registerUsableItem(item, func)
         exports["qbx_core"]:CreateUseableItem(item, function(plyId, itemData)
             func(plyId, resolveItemData(plyId, item, itemData))
         end)
+    elseif (Framework == "KORA") then
+        -- kora_core passes it on to kora_inventory, and drops it when the registering resource stops
+        ---@param plyId PlayerId
+        ---@param itemData? table
+        exports["kora_core"]:createUseable(item, function(plyId, itemData)
+            func(plyId, resolveItemData(plyId, item, itemData))
+        end)
     end
 end
 

@@ -16,6 +16,8 @@ function Functions.getGangData(gangName)
         gang = QB.Shared.Gangs[gangName]
     elseif (Framework == "QBX") then
         gang = exports["qbx_core"]:GetGang(gangName)
+    elseif (Framework == "KORA") then
+        gang = exports["kora_core"]:getShared("gangs", gangName)
     end
 
     if (not gang) then return nil end

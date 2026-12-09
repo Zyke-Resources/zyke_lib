@@ -9,6 +9,8 @@ function Functions.getJobData(jobName)
         _job = QB.Shared.Jobs[jobName]
     elseif (Framework == "QBX") then
         _job = exports["qbx_core"]:GetJob(jobName)
+    elseif (Framework == "KORA") then
+        _job = exports["kora_core"]:getShared("jobs", jobName)
     end
 
     if (not _job) then return nil end

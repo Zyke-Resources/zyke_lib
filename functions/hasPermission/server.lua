@@ -1,4 +1,5 @@
--- QBCore and Qbox expose their groups as ACE permissions; ESX only keeps the group name on the player
+-- QBCore and Qbox expose their groups as ACE permissions, as Kora does under kora_core.<group> too; ESX only keeps the
+-- group name on the player
 ---@param player Character | CharacterIdentifier | PlayerId
 ---@return string? group
 local function getEsxGroup(player)
@@ -25,6 +26,7 @@ function Functions.hasPermission(player, permission)
 
     for i = 1, #permissions do
         if (IsPlayerAceAllowed(tostring(plyId), permissions[i])) then return true end
+        if (Framework == "KORA" and exports["kora_core"]:hasPermission(plyId, permissions[i])) then return true end
     end
 
     local group = getEsxGroup(player)

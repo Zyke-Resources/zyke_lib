@@ -4,6 +4,11 @@
 ---@param reason string
 ---@return boolean jailed
 function Functions.jailPlayer(plyId, minutes, reason)
+    -- kora_core jails by itself or through the prison it finds, and keeps injail as a release time, not qb-prison's minutes
+    if (Framework == "KORA" and (not JailSystem or JailSystem == "qb-prison")) then
+        return exports["kora_core"]:jailPlayer(plyId, minutes, reason) == true
+    end
+
     if (JailSystem == "qb-prison") then
         local player = Functions.getPlayerData(plyId)
         if (not player) then return false end

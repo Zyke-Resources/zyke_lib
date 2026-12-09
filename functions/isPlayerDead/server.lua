@@ -20,6 +20,12 @@ function Functions.isPlayerDead(plyId)
         if (metadata and (metadata.isdead or metadata.inlaststand)) then return true end
     end
 
+    -- kora_ambulance also replicates emsDown as "laststand" or "dead"
+    if (Framework == "KORA") then
+        if (state.emsDown) then return true end
+        if (exports["kora_core"]:getMetaData(plyId, "isdead") or exports["kora_core"]:getMetaData(plyId, "inlaststand")) then return true end
+    end
+
     local ped = GetPlayerPed(plyId)
 
     return ped ~= 0 and GetEntityHealth(ped) <= 0

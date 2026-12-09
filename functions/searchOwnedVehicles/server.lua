@@ -7,6 +7,9 @@ local queries = {
 -- qbx_vehicles keeps Qbox's vehicles in the same table
 queries.QBX = queries.QB
 
+-- Kora soft deletes a vehicle with deleted_at
+queries.KORA = "SELECT `plate`, `citizenid` AS `identifier`, COALESCE(`hash`, `model`, `vehicle`) AS `model` FROM `player_vehicles` WHERE `plate` LIKE ? AND `deleted_at` IS NULL LIMIT ?"
+
 -- Needs the calling resource to load @oxmysql/lib/MySQL.lua
 ---@param platePrefix string @ Upper case, LIKE wildcards escaped by the caller
 ---@param limit integer

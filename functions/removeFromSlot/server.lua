@@ -74,6 +74,15 @@ function Functions.removeFromSlot(plyId, item, amount, slot)
         return false
     end
 
+    -- kora_core's own inventory empties a slot holding less than the amount and falls back to any slot, so the slot is
+    -- checked first, in the same tick as the removal
+    if (Framework == "KORA") then
+        local slotItem = exports["kora_core"]:getItemBySlot(plyId, slot)
+        if (not slotItem or slotItem.name ~= item or (slotItem.amount or 0) < amount) then return false end
+
+        return exports["kora_core"]:removeItem(plyId, item, amount, slot) == true
+    end
+
     error("Your inventory does not support this function.")
 end
 

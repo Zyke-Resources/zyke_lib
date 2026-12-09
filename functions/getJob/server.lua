@@ -8,6 +8,7 @@ function Functions.getJob(player)
     local job
     if (Framework == "ESX") then job = player.job end
     if (Framework == "QB" or Framework == "QBX") then job = player.PlayerData.job end
+    if (Framework == "KORA") then job = player.job end
 
     return Formatting.formatPlayerJob(job)
 end

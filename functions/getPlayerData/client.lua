@@ -13,6 +13,8 @@ function Functions.getPlayerData()
         local player = exports["qbx_core"]:GetPlayerData()
 
         return player
+    elseif (Framework == "KORA") then
+        return exports["kora_core"]:getPlayerData()
     end
 
     return nil

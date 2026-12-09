@@ -32,6 +32,21 @@ function Functions.getCharactersQuery(identifier)
         return sql, params
     end
 
+    if (Framework == "KORA") then
+        -- Kora keeps the number in players.phone_number and soft deletes a character with deleted_at
+        local sql = ([[
+            SELECT `citizenid` AS `identifier`,
+                COALESCE(JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.firstname')), '') AS `firstname`,
+                COALESCE(JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.lastname')), '') AS `lastname`,
+                JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.birthdate')) AS `dob`,
+                CASE JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.gender')) WHEN '0' THEN 'm' WHEN '1' THEN 'f' ELSE 'x' END AS `sex`,
+                COALESCE(`phone_number`, JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.phone'))) AS `phone`
+            FROM `players` WHERE `deleted_at` IS NULL %s
+        ]]):format(identifier and "AND `citizenid` = ?" or "")
+
+        return sql, params
+    end
+
     return nil, params
 end
 

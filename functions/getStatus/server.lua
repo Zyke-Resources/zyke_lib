@@ -10,7 +10,7 @@ local zykeStatuses = {addiction = true, caffeine = true, cold = true, drunk = tr
 -- highest substance's: the strongest high, and the highest addiction level rather than the satisfaction
 local zykeSubstanceFields = {high = "value", addiction = "addiction"}
 
--- The ones QBCore and Qbox keep in player metadata, Qbox keeps the live value in the player's state bag
+-- The ones QBCore, Qbox and Kora keep in player metadata, Qbox keeps the live value in the player's state bag
 local frameworkStatuses = {hunger = true, thirst = true, stress = true}
 
 ---@param plyId PlayerId
@@ -53,6 +53,7 @@ end
 ---@param name string
 ---@return number? value
 local function getFrameworkStatus(plyId, name)
+    if (Framework == "KORA" and frameworkStatuses[name]) then return tonumber(exports["kora_core"]:getMetaData(plyId, name)) end
     if ((Framework ~= "QB" and Framework ~= "QBX") or not frameworkStatuses[name]) then return nil end
 
     if (GetResourceState("qbx_core") == "started") then

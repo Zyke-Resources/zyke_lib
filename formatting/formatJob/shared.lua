@@ -64,6 +64,27 @@ function Formatting.formatJob(rawJob)
             grades = grades,
             bossRanks = bossRanks
         }
+    elseif (Framework == "KORA") then
+        -- Kora lists its grades from 1, as zyke_lib does, and they carry no label
+        local grades = {}
+        local bossRanks = {}
+
+        for i, value in ipairs(rawJob.grades or {}) do
+            if (value.isboss) then bossRanks[value.name] = true end
+
+            grades[i] = {
+                name = value.name,
+                label = value.name,
+                boss = value.isboss == true
+            }
+        end
+
+        return {
+            name = rawJob.name,
+            label = rawJob.label,
+            grades = grades,
+            bossRanks = bossRanks
+        }
     end
 
     return nil

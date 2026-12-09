@@ -20,6 +20,9 @@ function Functions.getVehicleMods(veh)
     elseif (Framework == "QBX") then
         -- Qbox has no vehicle properties of its own, it uses ox_lib's
         mods = exports["ox_lib"]:getVehicleProperties(veh)
+    elseif (Framework == "KORA") then
+        -- kora_lib answers false for an entity that is not a vehicle
+        mods = exports["kora_lib"]:vehicle_getProperties(veh) or {}
     end
 
     mods.modelName = GetEntityArchetypeName(veh)

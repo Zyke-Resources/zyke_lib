@@ -55,6 +55,21 @@ function Formatting.formatCharacter(player, online)
         }
 
         return character
+    elseif (Framework == "KORA") then
+        local charinfo = player.charinfo or {}
+        local character = {
+            identifier = player.citizenid,
+            source = player.source,
+            firstname = charinfo.firstname,
+            lastname = charinfo.lastname,
+            dateofbirth = charinfo.birthdate,
+            phonenumber = player.phone or charinfo.phone,
+            nationality = charinfo.nationality,
+            backstory = charinfo.backstory,
+            online = online or false,
+        }
+
+        return character
     end
 
     return nil

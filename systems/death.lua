@@ -12,6 +12,8 @@ local systems = {
     {fileName = "osp_ambulance", variable = "osp_ambulance"},
     {fileName = "p_ambulancejob", variable = "p_ambulancejob"},
     {fileName = "qbx_medical", variable = "qbx_medical"},
+    -- Above qb-ambulancejob, which kora_ambulance answers to
+    {fileName = "kora_ambulance", variable = "kora_ambulance"},
     {fileName = "qb-ambulancejob", variable = "qb-ambulancejob"},
     -- Newer esx_ambulancejob depends on esx_death and leaves deaths and revives to it
     {fileName = "esx_death", variable = "esx_death"},

@@ -15,8 +15,9 @@ function Functions.hasLicense(player, licenseType)
         }
     }
 
-    -- Qbox names its licences as QBCore does
+    -- Qbox and Kora name their licences as QBCore does
     translations.QBX = translations.QB
+    translations.KORA = translations.QB
 
     -- A licence without a translation, such as "weapon", has the same name in every framework
     licenseType = translations[Framework][licenseType] or licenseType
@@ -29,6 +30,14 @@ function Functions.hasLicense(player, licenseType)
         if (not licenses) then return false end
 
         return licenses[licenseType] or false
+    elseif (Framework == "KORA") then
+        local plyId = Functions.getPlayerId(player)
+        if (not plyId) then return false end
+
+        local licenses = exports["kora_core"]:getMetaData(plyId, "licences")
+        if (type(licenses) ~= "table") then return false end
+
+        return licenses[licenseType] == true
     elseif (Framework == "ESX") then
         local playerId = Functions.getPlayerId(player)
         if (not playerId) then return false end

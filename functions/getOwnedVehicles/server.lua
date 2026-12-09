@@ -16,6 +16,9 @@ local queries = {
 -- qbx_vehicles keeps Qbox's vehicles in the same table
 queries.QBX = queries.QB
 
+-- Kora's player_vehicles.state is 'out', 'garaged' or 'impounded', and deleted_at soft deletes a vehicle
+queries.KORA = "SELECT `plate`, `citizenid` AS `identifier`, COALESCE(`hash`, `model`, `vehicle`) AS `model`, CASE `state` WHEN 'garaged' THEN 'stored' WHEN 'impounded' THEN 'impounded' ELSE 'out' END AS `state` FROM `player_vehicles` WHERE `citizenid` = ? AND `deleted_at` IS NULL ORDER BY `plate` LIMIT ?"
+
 -- Online or offline, needs the calling resource to load @oxmysql/lib/MySQL.lua
 ---@param identifier CharacterIdentifier
 ---@param limit integer

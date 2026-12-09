@@ -8,6 +8,7 @@ function Functions.getPlayerId(player)
 
     if (Framework == "ESX") then return player.source end
     if (Framework == "QB" or Framework == "QBX") then return player.PlayerData.source end
+    if (Framework == "KORA") then return player.source end
 
     return nil
 end

@@ -21,13 +21,17 @@ function Functions.isPlayerDead()
     -- esx_death resurrects the downed ped, so only its state bag shows the death
     if (DeathSystem == "esx_death") then return LocalPlayer.state.isDead == true end
 
+    -- kora_ambulance replicates emsDown as "laststand" or "dead", false while alive
+    if (DeathSystem == "kora_ambulance") then return LocalPlayer.state.emsDown == "laststand" or LocalPlayer.state.emsDown == "dead" end
+
     if (DeathSystem == "p_ambulancejob") then
         local bodyState = exports['p_ambulancejob']:getDeathInfo()
         return bodyState.isDead
     end
 
     if (Framework == "ESX") then return IsEntityDead(PlayerPedId()) end
-    if (Framework == "QB" or Framework == "QBX") then
+
+    if (Framework == "QB" or Framework == "QBX" or Framework == "KORA") then
         local player = Functions.getPlayerData()
         if (not player) then return false end
 

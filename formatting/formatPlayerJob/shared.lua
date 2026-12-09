@@ -38,6 +38,19 @@ function Formatting.formatPlayerJob(rawJob)
         }
 
         return formattedJob
+    elseif (Framework == "KORA") then
+        -- Kora counts grades from 1, zyke_lib from 0 as QBCore does, which Kora's own QBCore layer also hands out
+        local formattedJob = {
+            name = rawJob.name,
+            label = rawJob.label,
+            grade = {
+                level = math.max((tonumber(rawJob.grade.level) or 1) - 1, 0),
+                name = rawJob.grade.name
+            },
+            onDuty = onDuty
+        }
+
+        return formattedJob
     end
 
     return error("Could not find framework.")

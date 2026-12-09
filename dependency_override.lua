@@ -23,9 +23,10 @@ return {
     ---========================================---
 
     -- Your core framework
-    -- Options: "auto", "es_extended", "qbx_core", "qb-core"
+    -- Options: "auto", "es_extended", "kora_core", "qbx_core", "qb-core"
     -- On a Qbox server "auto" selects "qbx_core", which calls Qbox's own exports
     -- "qb-core" on a Qbox server keeps going through Qbox's QBCore bridge, unless qbx:enablebridge is false
+    -- On a Kora server "auto" and "qb-core" both select "kora_core", which calls Kora's own exports
     framework = "auto",
 
     -- Your inventory system
@@ -72,7 +73,7 @@ return {
     -- Death check system (set to "none" to use your framework's built-in death checks)
     -- Also read for injuries, deaths and revives, which the framework's own ambulance resources answer too
     -- Options: "auto", "none", "sky_ambulancejob", "wasabi_ambulance_v2", "wasabi_ambulance", "osp_ambulance", "p_ambulancejob",
-    -- "qbx_medical", "qb-ambulancejob", "esx_death", "esx_ambulancejob"
+    -- "qbx_medical", "kora_ambulance", "qb-ambulancejob", "esx_death", "esx_ambulancejob"
     death = "auto",
 
     -- HUD system (set to "none" if you don't use a HUD resource)
@@ -132,7 +133,7 @@ return {
     time = "auto",
 
     -- Status system, which keeps needs such as hunger, thirst, stress and drunk, read on the server
-    -- (set to "none" to read hunger, thirst and stress from QBCore's or Qbox's player metadata, ESX has none of its own)
+    -- (set to "none" to read hunger, thirst and stress from QBCore's, Qbox's or Kora's player metadata, ESX has none of its own)
     -- Options: "auto", "none", "zyke_status", "esx_status"
     status = "auto",
 

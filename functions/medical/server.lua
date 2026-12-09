@@ -25,7 +25,7 @@
 ---@field system string @ DeathSystem, or "ped" without one
 ---@field injuries MedicalInjury[]
 ---@field weapons integer[] @ Weapon hashes that caused damage, signed or unsigned as the script gives them
----@field bleeding? number @ The script's bleed level, 0 to 4 for qb-ambulancejob, qbx_medical and osp_ambulance
+---@field bleeding? number @ The script's bleed level, 0 to 4 for qb-ambulancejob, qbx_medical, osp_ambulance and kora_ambulance
 
 Functions.medical = {}
 
@@ -34,6 +34,13 @@ local qbBodyParts = {
     HEAD = "head", NECK = "neck", SPINE = "back", UPPER_BODY = "chest", LOWER_BODY = "abdomen",
     LARM = "leftArm", LHAND = "leftArm", LFINGER = "leftArm", LLEG = "leftLeg", LFOOT = "leftLeg",
     RARM = "rightArm", RHAND = "rightArm", RFINGER = "rightArm", RLEG = "rightLeg", RFOOT = "rightLeg",
+}
+
+-- The body parts of kora_ambulance
+local koraBodyParts = {
+    head = "head", neck = "neck", chest = "chest", abdomen = "abdomen", spine = "back",
+    left_shoulder = "leftArm", left_arm = "leftArm", left_hand = "leftArm", left_leg = "leftLeg", left_foot = "leftLeg",
+    right_shoulder = "rightArm", right_arm = "rightArm", right_hand = "rightArm", right_leg = "rightLeg", right_foot = "rightLeg",
 }
 
 -- Keys of wasabi_ambulance_v2's getPlayerInjuryTotals
@@ -210,6 +217,25 @@ local function readQb(plyId, reading)
     reading.bleeding = entry.bleeding
 end
 
+-- kora_ambulance keeps a wound tier of 1 to 4 per body part, with no weapon, and bleeds while a wound is open
+---@param plyId PlayerId
+---@param reading MedicalInjuries
+local function readKora(plyId, reading)
+    local status = exports["kora_ambulance"]:getPatientStatus(plyId)
+    if (type(status) ~= "table") then return end
+
+    local worst = 0
+
+    for key, tier in pairs(type(status.wounds) == "table" and status.wounds or {}) do
+        local severity = math.max(1, math.min(4, math.tointeger(tonumber(tier)) or 1))
+
+        if (koraBodyParts[key]) then addInjury(reading.injuries, {part = koraBodyParts[key], severity = severity}) end
+        if (severity > worst) then worst = severity end
+    end
+
+    reading.bleeding = status.bleeding == true and worst or 0
+end
+
 -- osp_ambulance keeps each body part's wound names, fracture and blood lost per second in its replicated BodyDamage
 -- state bag. It names no weapon per part, the death gives one
 ---@param plyId PlayerId
@@ -259,6 +285,8 @@ function Functions.medical.getInjuries(plyId)
         readQb(plyId, reading)
     elseif (DeathSystem == "osp_ambulance") then
         readOsp(plyId, reading)
+    elseif (DeathSystem == "kora_ambulance") then
+        readKora(plyId, reading)
     end
 
     local entry = reported[plyId]
@@ -283,10 +311,16 @@ function Functions.medical.onRespawn(fn)
     handlers.respawn[#handlers.respawn + 1] = fn
 end
 
--- QBCore and Qbox keep it in players.metadata.bloodtype, ESX has none
+-- QBCore, Qbox and Kora keep it in players.metadata.bloodtype, ESX has none
 ---@param identifier CharacterIdentifier
 ---@return string? bloodType @ Such as "O+"
 function Functions.medical.getBloodType(identifier)
+    if (Framework == "KORA") then
+        local player = Functions.getPlayerData(identifier) or Functions.getOfflinePlayer(identifier)
+
+        return player and player.metadata and player.metadata.bloodtype
+    end
+
     if (Framework ~= "QB" and Framework ~= "QBX") then return nil end
 
     local player = Functions.getPlayerData(identifier)
@@ -485,6 +519,57 @@ if (DeathSystem == "osp_ambulance") then
         if (value.isDead == true) then return ospDied(plyId) end
 
         if (reported[plyId] and reported[plyId].dead) then revived(plyId) end
+    end)
+end
+
+-- kora_ambulance names the cause of death only as text, so the ped's cause stands in. A player who loads dead goes
+-- straight to onPlayerDead. It fires onPlayerRevived inside the same call as onPlayerRevivedBy, before it, so a revive
+-- waits a tick to learn whether a player did it, and an admin's full revive of a living player fires it too
+if (DeathSystem == "kora_ambulance") then
+    ---@type table<PlayerId, true>
+    local pendingRevives = {}
+
+    ---@param plyId PlayerId
+    local function koraDied(plyId)
+        if (reported[plyId] and reported[plyId].dead) then return end
+
+        local ped = GetPlayerPed(plyId)
+        local hash = ped ~= 0 and GetPedCauseOfDeath(ped) or 0
+
+        died(plyId, hash ~= 0 and hash or nil)
+    end
+
+    AddEventHandler("kora_ambulance:server:onPlayerDied", koraDied)
+    AddEventHandler("kora_ambulance:server:onPlayerDead", koraDied)
+
+    ---@param plyId PlayerId
+    AddEventHandler("kora_ambulance:server:onPlayerRevived", function(plyId)
+        if (not reported[plyId] or not reported[plyId].dead) then return end
+
+        pendingRevives[plyId] = true
+
+        SetTimeout(0, function()
+            if (not pendingRevives[plyId]) then return end
+
+            pendingRevives[plyId] = nil
+
+            revived(plyId)
+        end)
+    end)
+
+    ---@param plyId PlayerId
+    ---@param reviverId PlayerId
+    AddEventHandler("kora_ambulance:server:onPlayerRevivedBy", function(plyId, reviverId)
+        pendingRevives[plyId] = nil
+
+        revived(plyId, reviverId)
+    end)
+
+    ---@param plyId PlayerId
+    AddEventHandler("kora_ambulance:server:onPlayerRespawned", function(plyId)
+        if (not reported[plyId] or not reported[plyId].dead) then return end
+
+        revived(plyId)
     end)
 end
 

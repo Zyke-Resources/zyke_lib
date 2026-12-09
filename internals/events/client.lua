@@ -54,6 +54,22 @@ else
             TriggerEvent("zyke_lib:InventoryUpdated")
             TriggerServerEvent("zyke_lib:InventoryUpdated")
         end)
+    elseif (Framework == "KORA") then
+        -- kora_core's own inventory changes its items in the player data, several of them at once when a stack moves
+        local awaitingSync = false
+
+        exports["kora_core"]:onPlayerDataChange({"items"}, function()
+            if (awaitingSync) then return end
+
+            awaitingSync = true
+
+            SetTimeout(200, function()
+                awaitingSync = false
+
+                TriggerEvent("zyke_lib:InventoryUpdated")
+                TriggerServerEvent("zyke_lib:InventoryUpdated")
+            end)
+        end)
     elseif (Framework == "ESX") then
         RegisterNetEvent("esx:addInventoryItem", function()
             TriggerEvent("zyke_lib:InventoryUpdated")
@@ -78,6 +94,25 @@ if (Framework == "QB" or Framework == "QBX") then
         Wait(1)
 
         TriggerEvent("zyke_lib:OnCharacterSelect")
+    end)
+elseif (Framework == "KORA") then
+    -- kora_core sends this with every snapshot of the player data, resyncs included, so one character only selects once
+    local selectedIdentifier = nil
+
+    ---@param playerData table
+    AddEventHandler("kora_core:client:playerLoaded", function(playerData)
+        local identifier = type(playerData) == "table" and playerData.citizenid
+        if (not identifier or identifier == selectedIdentifier) then return end
+
+        selectedIdentifier = identifier
+
+        Wait(1)
+
+        TriggerEvent("zyke_lib:OnCharacterSelect")
+    end)
+
+    AddEventHandler("kora_core:client:playerLoggedOut", function()
+        selectedIdentifier = nil
     end)
 elseif (Framework == "ESX") then -- Not tested (Not in use for any active releases yet)
     RegisterNetEvent("esx:playerLoaded", function()
