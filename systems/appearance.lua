@@ -4,10 +4,12 @@ if (override == "none") then return end
 
 -- Exact overrides can use any resource name; this list only controls auto-detection order
 -- onex-creation provides the others and illenium-appearance answers their events, so they come first
+-- kora_clothing provides qb-clothing, so it comes before it
 local systems = {
     "onex-creation",
     "illenium-appearance",
     "rcore_clothing",
+    "kora_clothing",
     "qb-clothing",
     "esx_skin",
 }

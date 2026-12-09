@@ -87,6 +87,13 @@ function Functions.appearance.restore()
         return true
     end
 
+    if (AppearanceSystem == "kora_clothing") then
+        -- Loads the saved skin from its server, and skips it while one of its fitting room menus is open
+        exports["kora_clothing"]:reloadSkin()
+
+        return true
+    end
+
     if (AppearanceSystem == "qb-clothing") then
         TriggerServerEvent("qb-clothes:loadPlayerSkin")
 
@@ -117,6 +124,12 @@ function Functions.appearance.openWardrobe()
 
     if (AppearanceSystem == "rcore_clothing") then
         TriggerEvent("rcore_clothing:openChangingRoom")
+
+        return true
+    end
+
+    if (AppearanceSystem == "kora_clothing") then
+        exports["kora_clothing"]:OpenWardrobe()
 
         return true
     end
