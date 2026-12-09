@@ -9,6 +9,8 @@ end
 local systems = {
     {fileName = "av_weather", variable = "av_weather"},
     {fileName = "cd_easytime", variable = "cd_easytime"},
+    -- Before qb-weathersync, since it provides that name
+    {fileName = "kora_weathersync", variable = "kora_weathersync"},
     {fileName = "qb-weathersync", variable = "qb-weathersync"},
 }
 

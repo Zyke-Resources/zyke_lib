@@ -10,6 +10,9 @@ function Functions.getGameTime()
     elseif (TimeSystem == "av_weather") then
         local data = exports["av_weather"]:getTime()
         if (data and data.hour) then return math.floor(data.hour) % 24, math.floor(data.minutes or 0) % 60 end
+    elseif (TimeSystem == "kora_weathersync") then
+        local hour, minute = exports["kora_weathersync"]:getTime()
+        if (hour) then return hour, minute or 0 end
     elseif (TimeSystem == "qb-weathersync") then
         local hour, minute = exports["qb-weathersync"]:getTime()
         if (hour) then return hour, minute or 0 end
