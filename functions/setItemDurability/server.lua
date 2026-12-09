@@ -55,6 +55,9 @@ function Functions.setItemDurability(plyId, slot, durability)
         metadata.degrade = degrade
     else
         metadata.durability = percent
+
+        -- kora_inventory mirrors a weapon's durability in quality
+        if (Inventory == "KORA") then metadata.quality = percent end
     end
 
     local result = Functions.setItemMetadata(plyId, slot, metadata)

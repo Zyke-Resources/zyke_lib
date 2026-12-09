@@ -36,6 +36,9 @@ function Functions.addItem(player, item, amount, metadata)
             if (not success) then return false end
         elseif (Inventory == "QS") then
             exports['qs-inventory']:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata)
+        elseif (Inventory == "KORA") then
+            -- False with a reason when it does not fit, nothing is added then
+            if (exports["kora_inventory"]:addItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata) ~= true) then return false end
         elseif (Framework == "ESX") then
             player.addInventoryItem(items[i].name, items[i].amount, items[i].metadata)
         elseif (Framework == "QB") then

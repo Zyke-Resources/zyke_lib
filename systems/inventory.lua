@@ -1,8 +1,9 @@
 local awaitSystemStarting, override, awaitAnySystemStarting = ...
 
--- one_inventory provides ox_inventory, so it has to be listed first or the alias would select ox_inventory
+-- Ahead of ox_inventory, which one_inventory and kora_inventory also answer to
 local systems = {
     {fileName = "one_inventory", variable = "ONE"},
+    {fileName = "kora_inventory", variable = "KORA"},
     {fileName = "qs-inventory", variable = "QS"},
     {fileName = "ox_inventory", variable = "OX"},
     {fileName = "tgiann-inventory", variable = "TGIANN"},
@@ -82,6 +83,7 @@ local function fetchItems()
             items = QB.Shared.Items
         elseif (Framework == "KORA") then
             -- kora_core lists items and weapons as two arrays, they are keyed by name here as QBCore keys its items
+            -- kora_inventory keeps no item list of its own and reads these as well
             for _, registry in ipairs({"items", "weapons"}) do
                 for _, item in ipairs(exports["kora_core"]:allShared(registry)) do items[item.name] = item end
             end
@@ -140,7 +142,7 @@ end
 
 -- kora_core's client receives its registries after it has started
 AddEventHandler("kora_core:registry:synced", function()
-    if (Framework ~= "KORA" or Inventory ~= "DEFAULT") then return end
+    if (Framework ~= "KORA" or (Inventory ~= "DEFAULT" and Inventory ~= "KORA")) then return end
 
     Items = fetchItems()
 end)
@@ -151,7 +153,7 @@ end)
 ---@param key string
 ---@param record? table
 local function onKoraRegistryChange(name, action, key, record)
-    if (Framework ~= "KORA" or Inventory ~= "DEFAULT" or type(Items) ~= "table") then return end
+    if (Framework ~= "KORA" or (Inventory ~= "DEFAULT" and Inventory ~= "KORA") or type(Items) ~= "table") then return end
     if (name ~= "items" and name ~= "weapons") then return end
 
     Items[key] = action ~= "remove" and record or nil

@@ -9,7 +9,8 @@ function Functions.unequipWeapon()
     elseif (_inv == "TGIANN") then
         TriggerEvent("inventory:client:removeWeapon")
     else
-        -- QS, CODEM, C8RE, DEFAULT — no dedicated export
+        -- QS, CODEM, C8RE, KORA and DEFAULT have no dedicated export, kora_inventory notices the weapon leaving the
+        -- hand and puts it back on the body
         SetCurrentPedWeapon(PlayerPedId(), `WEAPON_UNARMED`, true)
     end
 end

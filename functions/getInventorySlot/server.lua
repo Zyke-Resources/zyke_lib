@@ -6,6 +6,8 @@ function Functions.getInventorySlot(plyId, slot)
         return Formatting.formatItem(exports["ox_inventory"]:GetSlot(plyId, slot))
     elseif (Inventory == "ONE") then
         return Formatting.formatItem(exports["one_inventory"]:GetSlot(plyId, slot))
+    elseif (Inventory == "KORA") then
+        return Formatting.formatItem(exports["kora_inventory"]:getItemBySlot(plyId, slot))
     elseif (Inventory == "TGIANN") then
         -- An empty slot comes back as {amount = 0}
         local slotItem = exports["tgiann-inventory"]:GetItemBySlot(plyId, slot, nil)

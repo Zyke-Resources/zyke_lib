@@ -69,6 +69,36 @@ local function getTgiannImagePath(itemName, metadata)
     return "nui://inventory_images/images/" .. image
 end
 
+-- In kora_inventory's default order
+local koraImageExtensions = {"webp", "png", "gif", "jpg"}
+
+-- kora_inventory's default artwork order: the slot's image, the definition's, then the item name with each extension,
+-- all from its images folder unless the image is a full URL
+---@param itemName string
+---@param metadata? table<string, any>
+---@return string
+local function getKoraImagePath(itemName, metadata)
+    local candidates = {}
+    local metadataImage = metadata and metadata.image
+    local definitionImage = Items[itemName] and Items[itemName].image
+
+    if (type(metadataImage) == "string") then candidates[#candidates+1] = metadataImage end
+    if (type(definitionImage) == "string") then candidates[#candidates+1] = definitionImage end
+
+    for i = 1, #candidates do
+        if (candidates[i]:match("^https://") or candidates[i]:match("^nui://")) then return candidates[i] end
+        if (LoadResourceFile("kora_inventory", "images/" .. candidates[i])) then return "nui://kora_inventory/images/" .. candidates[i] end
+    end
+
+    for i = 1, #koraImageExtensions do
+        local file = ("%s.%s"):format(itemName, koraImageExtensions[i])
+
+        if (LoadResourceFile("kora_inventory", "images/" .. file)) then return "nui://kora_inventory/images/" .. file end
+    end
+
+    return ("nui://kora_inventory/images/%s.webp"):format(itemName)
+end
+
 ---@param itemName string
 ---@param metadata? table<string, any>
 ---@return string
@@ -78,6 +108,7 @@ function Functions.getInventoryImagePath(itemName, metadata)
 
     if (Inventory == "ONE") then return getOneImagePath(itemName, metadata) end
     if (Inventory == "TGIANN") then return getTgiannImagePath(itemName, metadata) end
+    if (Inventory == "KORA") then return getKoraImagePath(itemName, metadata) end
 
     local resourceName = inventoryResources[Inventory]
 

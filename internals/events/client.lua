@@ -55,7 +55,8 @@ else
             TriggerServerEvent("zyke_lib:InventoryUpdated")
         end)
     elseif (Framework == "KORA") then
-        -- kora_core's own inventory changes its items in the player data, several of them at once when a stack moves
+        -- kora_inventory and kora_core's own inventory change the items in kora_core's player data, several of them at
+        -- once when a stack moves
         local awaitingSync = false
 
         exports["kora_core"]:onPlayerDataChange({"items"}, function()

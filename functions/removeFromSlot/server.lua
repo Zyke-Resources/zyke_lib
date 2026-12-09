@@ -30,6 +30,11 @@ function Functions.removeFromSlot(plyId, item, amount, slot)
         return exports["one_inventory"]:RemoveItem(plyId, item, amount, nil, slot)
     elseif (Inventory == "TGIANN") then
         return exports["tgiann-inventory"]:RemoveItem(plyId, item, amount, slot) == true
+    elseif (Inventory == "KORA") then
+        -- Refuses a slot holding another item or too few, with kora_inventory's reason such as item not in slot
+        if (type(plyId) == "string") then return Functions.stash.removeItem(plyId, item, amount, slot) end
+
+        return exports["kora_inventory"]:removeItem(plyId, item, amount, slot)
     elseif (Inventory == "QS") then
         local held = getSlotAmount(plyId, item, slot)
         if (held < amount) then return false end

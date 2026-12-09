@@ -44,6 +44,12 @@ function Functions.setItemMetadata(plyId, slot, metadata)
         return exports["codem-inventory"]:SetItemMetadata(plyId, slot, metadata)
     elseif (Inventory == "C8RE") then
         return exports["core_inventory"]:setMetadata(plyId, slot, metadata)
+    elseif (Inventory == "KORA") then
+        -- kora_inventory has no metadata setter of its own, only the one it serves as ox_inventory, which answers nothing
+        -- and finds a container by its id only while the container is loaded
+        exports["ox_inventory"]:SetMetadata(plyId, slot, metadata)
+
+        return
     end
 
     -- If we are not using ox_inventory, we will have to fetch the inventory, make the modifications ourselves and set the inventory

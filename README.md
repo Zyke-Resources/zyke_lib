@@ -33,6 +33,7 @@ Please be aware that heavily modified servers may cause our library to struggle 
 -   Full support for TGIANN-inventory
 -   Full support for codem-inventory
 -   Full QBCore support for core_inventory
+-   kora_inventory
 
 ## Target Support
 
@@ -134,7 +135,7 @@ The `Framework` global is `"ESX"` for es_extended, `"QB"` for qb-core and `"QBX"
 
 On a Qbox server `"auto"` selects `"qbx_core"`. Set `framework = "qb-core"` (or `setr zyke_framework "qb-core"`) to keep using Qbox's QBCore bridge instead, with `Framework` set to `"QB"` as before Qbox was supported directly, for example while another resource you run still only checks for `"QB"`. With `qbx:enablebridge` set to `false` there is no bridge to use, so that override selects `"qbx_core"`.
 
-`Framework` is `"KORA"` for kora_core. The library calls kora_core's own exports and events, never its QBCore layer. Kora's player data is flat, so a `Character` on Kora is kora_core's player data itself (`player.citizenid`, `player.job`), not a QBCore player object. Kora counts job and gang grades from 1; `Z.getJob` and `Z.getGang` give the level counted from 0, as on QBCore and as Kora's QBCore layer gives it, so `grades[level + 1]` of `Z.getJobData` is the player's grade and a `minGrade` written for QBCore means the same grade. Items go through kora_core's inventory functions, which pass them on to kora_inventory, or keep them in kora_core's own inventory while kora_inventory is not started.
+`Framework` is `"KORA"` for kora_core. The library calls kora_core's own exports and events, never its QBCore layer. Kora's player data is flat, so a `Character` on Kora is kora_core's player data itself (`player.citizenid`, `player.job`), not a QBCore player object. Kora counts job and gang grades from 1; `Z.getJob` and `Z.getGang` give the level counted from 0, as on QBCore and as Kora's QBCore layer gives it, so `grades[level + 1]` of `Z.getJobData` is the player's grade and a `minGrade` written for QBCore means the same grade. With kora_inventory started, `Inventory` is `"KORA"` and items go to kora_inventory's own exports. Without it `Inventory` is `"DEFAULT"` and items go through kora_core's inventory functions to kora_core's own inventory, which adds, removes, reads and sets metadata on player items and runs usable items, but has no stashes, durability, decay or item images.
 
 kora_core answers to `qb-core`, so `"auto"` selects `"kora_core"` on a Kora server, and the `"qb-core"` override does too: the QBCore branches read `players` and `player_vehicles` as QBCore keeps them, which Kora does not.
 
@@ -163,7 +164,7 @@ Each system supports the following values:
 | System | Options |
 |---|---|
 | `framework` | `"auto"`, `"es_extended"`, `"kora_core"`, `"qbx_core"`, `"qb-core"` |
-| `inventory` | `"auto"`, `"qs-inventory"`, `"ox_inventory"`, `"tgiann-inventory"`, `"codem-inventory"`, `"core_inventory"`, `"one_inventory"` |
+| `inventory` | `"auto"`, `"qs-inventory"`, `"ox_inventory"`, `"tgiann-inventory"`, `"codem-inventory"`, `"core_inventory"`, `"one_inventory"`, `"kora_inventory"` |
 | `target` | `"auto"`, `"ox_target"`, `"qb-target"` |
 
 **Optional** (can be set to `"none"`):

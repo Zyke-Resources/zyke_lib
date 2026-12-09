@@ -28,6 +28,8 @@ function Functions.stash.register(id, label, slots, weight, coords)
     if (Inventory == "OX") then
         -- ox_inventory resizes and relabels a stash that is already loaded, so a new size applies at once
         exports["ox_inventory"]:RegisterStash(id, label, slots, weight, nil, nil, coords)
+    elseif (Inventory == "KORA") then
+        exports["kora_inventory"]:RegisterStash(id, label, slots, weight, nil, nil, coords)
     elseif (Inventory == "ONE") then
         oneStashes[id] = {
             id = id,
@@ -53,6 +55,8 @@ end
 function Functions.stash.open(id, plyId)
     if (Inventory == "OX") then
         return exports["ox_inventory"]:forceOpenInventory(plyId, "stash", id)
+    elseif (Inventory == "KORA") then
+        return exports["kora_inventory"]:stashOpen(plyId, id)
     elseif (Inventory == "ONE") then
         return exports["one_inventory"]:OpenInventory(plyId, "stash", oneStashes[id] or {id = id})
     end
@@ -63,6 +67,9 @@ end
 function Functions.stash.get(id)
     if (Inventory == "OX") then
         return exports["ox_inventory"]:GetInventory(id)
+    elseif (Inventory == "KORA") then
+        -- kora_inventory hands out a stash's slots only, and creates a stash that does not exist yet
+        return {id = id, items = exports["kora_inventory"]:stashGet(id)}
     elseif (Inventory == "ONE") then
         return exports["one_inventory"]:GetInventory("stash:" .. id)
     end
@@ -84,6 +91,10 @@ function Functions.stash.clear(id)
         end)
     elseif (Inventory == "ONE") then
         return exports["one_inventory"]:ClearInventory("stash:" .. id)
+    elseif (Inventory == "KORA") then
+        ok, result = pcall(function()
+            return exports["kora_inventory"]:stashSet(id, {})
+        end)
     elseif (Inventory == "QS") then
         ok, result = pcall(function()
             return exports["qs-inventory"]:ClearOtherInventory("stash", id)
@@ -119,7 +130,7 @@ end
 -- Stash items by exact slot work on the inventories whose stashes register and open above
 ---@return boolean supported
 function Functions.stash.supportsItems()
-    return Inventory == "OX" or Inventory == "ONE"
+    return Inventory == "OX" or Inventory == "ONE" or Inventory == "KORA"
 end
 
 ---@param id string @ Unique stash identifier
@@ -129,6 +140,8 @@ function Functions.stash.getItems(id)
 
     if (Inventory == "OX") then
         rawItems = exports["ox_inventory"]:GetInventoryItems(id)
+    elseif (Inventory == "KORA") then
+        rawItems = exports["kora_inventory"]:stashGet(id)
     elseif (Inventory == "ONE") then
         rawItems = exports["one_inventory"]:GetInventoryItems("stash:" .. id)
     end
@@ -148,6 +161,8 @@ end
 function Functions.stash.getSlot(id, slot)
     if (Inventory == "OX") then
         return Formatting.formatItem(exports["ox_inventory"]:GetSlot(id, slot))
+    elseif (Inventory == "KORA") then
+        return Formatting.formatItem(exports["kora_inventory"]:stashGet(id)[slot])
     elseif (Inventory == "ONE") then
         return Formatting.formatItem(exports["one_inventory"]:GetSlot("stash:" .. id, slot))
     end
@@ -167,6 +182,11 @@ function Functions.stash.setSlotMetadata(id, slot, metadata)
         return true
     elseif (Inventory == "ONE") then
         exports["one_inventory"]:SetItemMetadata("stash:" .. id, slot, metadata)
+
+        return true
+    elseif (Inventory == "KORA") then
+        -- Through the ox_inventory kora_inventory serves, its own exports have no metadata setter
+        exports["ox_inventory"]:SetMetadata("stash:" .. id, slot, metadata)
 
         return true
     end
@@ -198,6 +218,9 @@ function Functions.stash.addItem(id, name, count, metadata)
 
     if (Inventory == "OX") then
         added = exports["ox_inventory"]:AddItem(id, name, count, metadata)
+    elseif (Inventory == "KORA") then
+        -- kora_inventory's own addItem only fills players, the ox_inventory it serves fills stashes
+        added = exports["ox_inventory"]:AddItem("stash:" .. id, name, count, metadata)
     elseif (Inventory == "ONE") then
         added = exports["one_inventory"]:AddItem("stash:" .. id, name, count, metadata)
     end
@@ -224,6 +247,8 @@ function Functions.stash.removeItem(id, name, count, slot)
 
     if (Inventory == "OX") then
         removed = exports["ox_inventory"]:RemoveItem(id, name, count, nil, slot)
+    elseif (Inventory == "KORA") then
+        removed = exports["ox_inventory"]:RemoveItem("stash:" .. id, name, count, nil, slot)
     elseif (Inventory == "ONE") then
         removed = exports["one_inventory"]:RemoveItem("stash:" .. id, name, count, nil, slot)
     end

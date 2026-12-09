@@ -16,6 +16,15 @@ function Functions.removeItem(player, item, amount, metadata)
         end
 
         return true
+    elseif (Inventory == "KORA") then
+        -- kora_inventory removes nothing when the player has too few
+        local plyId = Functions.getPlayerId(player)
+
+        for i = 1, #toRemove do
+            if (exports["kora_inventory"]:removeItem(plyId, toRemove[i].name, toRemove[i].amount) ~= true) then return false end
+        end
+
+        return true
     elseif (Framework == "ESX") then
         for i = 1, #toRemove do
             player.removeInventoryItem(toRemove[i].name, toRemove[i].amount, metadata)

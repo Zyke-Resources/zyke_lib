@@ -31,6 +31,9 @@ function Functions.stash.open(invId, other)
 
     if (Inventory == "OX") then
         return exports["ox_inventory"]:openInventory("stash", invId)
+    elseif (Inventory == "KORA") then
+        -- Opens only a stash the server registered, the server then checks the player may use it
+        return exports["kora_inventory"]:openInventory("stash", invId)
     elseif (Inventory == "ONE") then
         local stash = Functions.callback.request(ResName .. ":GetOneStash", {timeout = 1000}, invId) or {
             id = invId,
