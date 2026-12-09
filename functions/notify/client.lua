@@ -150,6 +150,20 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
         return
     end
 
+    if (NotificationSystem == "MYTHIC") then
+        -- Its exports differ between versions, this event does not. It only has success, error & inform
+        local mythicType = notifyType == "warning" and "error" or notifyType
+        if (mythicType ~= "success" and mythicType ~= "error") then mythicType = "inform" end
+
+        TriggerEvent("mythic_notify:client:SendAlert", {
+            type = mythicType,
+            text = escapeHtml(notifyStr),
+            length = length,
+        })
+
+        return
+    end
+
     if (Framework == "QB") then QB.Functions.Notify(notifyStr, notifyType, length) return end
 
     if (Framework == "ESX") then

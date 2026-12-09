@@ -13,6 +13,7 @@ local systems = {
     {fileName = "brutal_notify", variable = "BRUTAL"},
     {fileName = "t-notify", variable = "TNOTIFY"},
     {fileName = "pNotify", variable = "PNOTIFY"},
+    {fileName = "mythic_notify", variable = "MYTHIC"},
     {fileName = "ox_lib", variable = "OX"},
     {fileName = "lation_ui", variable = "LATION"},
     {fileName = "wasabi_uikit", variable = "WASABI"},
