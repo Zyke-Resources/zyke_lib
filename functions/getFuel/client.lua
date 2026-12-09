@@ -29,6 +29,9 @@ function Functions.getFuel(veh)
         fuel = exports["esx-sna-fuel"]:GetFuel(veh)
     elseif (FuelSystem == "TiFuel") then
         fuel = exports["ti_fuel"]:getFuel(veh)
+    elseif (FuelSystem == "KoraFuel") then
+        -- Whole numbers, an electric vehicle's charge is kept in the same level
+        fuel = exports["kora_fuel"]:GetFuel(veh)
     else
         fuel = GetVehicleFuelLevel(veh)
     end

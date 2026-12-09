@@ -12,6 +12,9 @@ function Functions.setFuel(veh, amount)
     if (FuelSystem == "QSFuelStations") then return exports["qs-fuelstations"]:SetFuel(veh, amount) end
     if (FuelSystem == "BigDaddyFuel") then return exports["BigDaddy-Fuel"]:SetFuel(veh, amount) end
 
+    -- Sets the game's own level, which it reads back on every tick and syncs from the client that controls the vehicle
+    if (FuelSystem == "KoraFuel") then return exports["kora_fuel"]:SetFuel(veh, amount) end
+
     -- Its SetFuel adds garage charging time to electric vehicles and skips one without it, ApplyFuel sets the level as given
     if (FuelSystem == "EsxSnaFuel") then return exports["esx-sna-fuel"]:ApplyFuel(veh, amount) end
 

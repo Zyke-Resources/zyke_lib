@@ -7,6 +7,8 @@ end
 
 local systems = {
     {fileName = "ox_fuel", variable = "OX"},
+    -- Provides LegacyFuel, qb-fuel, ps-fuel and cdn-fuel, so it is listed before them
+    {fileName = "kora_fuel", variable = "KoraFuel"},
     {fileName = "LegacyFuel", variable = "LegacyFuel"},
     {fileName = "cdn-fuel", variable = "CDNFuel"},
     {fileName = "lc_fuel", variable = "LCFuel"},
