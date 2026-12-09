@@ -86,6 +86,8 @@ function Functions.skills.getXp(plyId, skill)
         local skillData = exports["OT_skills"]:getSkill(plyId, skill)
 
         return type(skillData) == "table" and tonumber(skillData.xp) or nil
+    elseif (SkillsSystem == "devhub_skillTree") then
+        return tonumber(exports["devhub_skillTree"]:getPlayerTotalXp(skill, plyId))
     end
 
     -- pickle_xp has no server export for a player's XP
@@ -106,6 +108,8 @@ function Functions.skills.getLevel(plyId, skill)
         local skillData = exports["OT_skills"]:getSkill(plyId, skill)
 
         return type(skillData) == "table" and tonumber(skillData.level) or nil
+    elseif (SkillsSystem == "devhub_skillTree") then
+        return tonumber(exports["devhub_skillTree"]:getPlayerLevel(skill, plyId))
     end
 
     return nil
@@ -141,6 +145,8 @@ function Functions.skills.addXp(plyId, skill, amount)
         exports["evolent_skills"]:addXp(plyId, skill, xp)
     elseif (SkillsSystem == "OT_skills") then
         exports["OT_skills"]:addXP(plyId, skill, xp)
+    elseif (SkillsSystem == "devhub_skillTree") then
+        exports["devhub_skillTree"]:addXp(skill, xp, plyId)
     end
 
     return true
@@ -163,6 +169,8 @@ function Functions.skills.removeXp(plyId, skill, amount)
         exports["evolent_skills"]:removeXp(plyId, skill, xp)
     elseif (SkillsSystem == "OT_skills") then
         exports["OT_skills"]:removeXP(plyId, skill, xp)
+    elseif (SkillsSystem == "devhub_skillTree") then
+        exports["devhub_skillTree"]:removeXp(skill, xp, plyId)
     end
 
     return true

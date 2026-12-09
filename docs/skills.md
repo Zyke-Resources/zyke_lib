@@ -31,7 +31,9 @@ Detection is automatic. To pin a skills resource or disable the bridge, set `ski
 - `"<resource name>"` -- use only that resource.
 - `"none"` -- skip skills resources: every level check passes and XP calls do nothing.
 
-Auto-detection order: `pickle_xp`, `evolent_skills`, `OT_skills`.
+Auto-detection order: `pickle_xp`, `evolent_skills`, `OT_skills`, `devhub_skillTree`.
+
+- `devhub_skillTree` comes last because servers may run it beside an XP resource for its perks.
 
 Each skill a resource uses has to exist in the skills resource under the same name. Some take it from `Z.skills.register`, others only from their own config; see [Providers](#providers) for what the server owner adds by hand.
 
@@ -172,6 +174,7 @@ Z.skills.register("lockpicking", {
 | `pickle_xp` | Per skill, from 1 | Level (no XP) | XP, level | Both sides | Both sides | Yes | Yes, levels too |
 | `evolent_skills` | Per skill, from 1 | XP, level | XP, level | Both sides | Both sides | No, config only | Yes, levels too |
 | `OT_skills` | Per skill | XP, level | XP, level | No | No | Yes, with no player online | Yes, levels too |
+| `devhub_skillTree` | Per skill tree | XP, level | None | Client only | No | No, config only | Within the level only |
 
 ### pickle_xp
 
@@ -195,6 +198,16 @@ Z.skills.register("lockpicking", {
 - `maxReward` and `maxDeduction` are the most XP one `addXp` or `removeXp` may change. Set them to at least the largest amount the resource gives or takes. Whether a larger amount is cut down or refused is not in its docs.
 - Its docs do not say whether `registerSkill` replaces a skill already in its config, so the server owner defines a skill in only one place.
 - It has no export for a skill's label or the XP of the next level, so `getLabel` and `getNextLevelXp` return `nil`. Its docs do not say where levels start.
+
+### devhub_skillTree
+
+- A skill is one of its skill trees, the `skill` uid of an entry in `Config.SkillsCategory`, such as `"personal"`. Its own skills inside a tree (perks a player unlocks with points) are not covered by this bridge.
+- The server owner adds a tree for every skill the resources use, to `Config.SkillsCategory` (`skill`, `title`) and `Config.MaxLevel`, with the skills inside it that the tree needs. `Z.skills.register` adds nothing and returns `false`.
+- XP reads are its total XP in the tree, from `getPlayerTotalXp`. A tree or player it does not know reads as level 0 and XP 0.
+- `removeXp` only takes XP within the current level, never a level or an unlocked skill.
+- Its daily XP limit (`Config.DailyXpLimit`) caps the XP a player earns per day in each tree. Its docs do not say whether that covers `addXp`.
+- The client has no export for XP or levels, so the client's `getXp` and `getLevel` return `nil` and its `hasLevel` returns `nil`. Check levels on the server.
+- `getLabel` answers on the client only, from the tree's `title`. Its XP per level comes from a function in its config, so `getNextLevelXp` returns `nil`.
 
 ---
 

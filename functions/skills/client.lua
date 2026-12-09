@@ -117,6 +117,13 @@ function Functions.skills.getLabel(skill)
         local settings = getEvolentSkill(skill)
 
         return settings and settings.label
+    elseif (SkillsSystem == "devhub_skillTree") then
+        local config = exports["devhub_skillTree"]:getConfig()
+        local categories = type(config) == "table" and config.SkillsCategory or {}
+
+        for i = 1, #categories do
+            if (categories[i].skill == skill) then return categories[i].title end
+        end
     end
 
     return nil
