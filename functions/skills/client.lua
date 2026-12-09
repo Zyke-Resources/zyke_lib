@@ -63,6 +63,10 @@ function Functions.skills.getXp(skill)
         return tonumber(exports["pickle_xp"]:GetXP(skill))
     elseif (SkillsSystem == "evolent_skills") then
         return tonumber(exports["evolent_skills"]:getSkillXp(skill))
+    elseif (SkillsSystem == "OT_skills") then
+        local skillData = exports["OT_skills"]:getSkill(skill)
+
+        return type(skillData) == "table" and tonumber(skillData.xp) or nil
     end
 
     return nil
@@ -77,6 +81,10 @@ function Functions.skills.getLevel(skill)
         return tonumber(exports["pickle_xp"]:GetLevel(skill))
     elseif (SkillsSystem == "evolent_skills") then
         return tonumber(exports["evolent_skills"]:getSkillLevel(skill))
+    elseif (SkillsSystem == "OT_skills") then
+        local skillData = exports["OT_skills"]:getSkill(skill)
+
+        return type(skillData) == "table" and tonumber(skillData.level) or nil
     end
 
     return nil

@@ -5,6 +5,7 @@ Functions.skills = {}
 
 ---@class SkillDefinition
 ---@field label string @ Shown in the skills system's menu
+---@field description? string @ Shown with the label where the skills system has room for it, the label when left out
 ---@field maxLevel? integer @ 10 when left out
 ---@field providers? table<string, table> @ Settings by skills resource name, passed over zyke_lib's defaults
 
@@ -81,6 +82,10 @@ function Functions.skills.getXp(plyId, skill)
 
     if (SkillsSystem == "evolent_skills") then
         return tonumber(exports["evolent_skills"]:getSkillXp(plyId, skill))
+    elseif (SkillsSystem == "OT_skills") then
+        local skillData = exports["OT_skills"]:getSkill(plyId, skill)
+
+        return type(skillData) == "table" and tonumber(skillData.xp) or nil
     end
 
     -- pickle_xp has no server export for a player's XP
@@ -97,6 +102,10 @@ function Functions.skills.getLevel(plyId, skill)
         return tonumber(exports["pickle_xp"]:GetPlayerLevel(plyId, skill))
     elseif (SkillsSystem == "evolent_skills") then
         return tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill))
+    elseif (SkillsSystem == "OT_skills") then
+        local skillData = exports["OT_skills"]:getSkill(plyId, skill)
+
+        return type(skillData) == "table" and tonumber(skillData.level) or nil
     end
 
     return nil
@@ -130,6 +139,8 @@ function Functions.skills.addXp(plyId, skill, amount)
         if ((tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill)) or 0) < 1) then return false end
 
         exports["evolent_skills"]:addXp(plyId, skill, xp)
+    elseif (SkillsSystem == "OT_skills") then
+        exports["OT_skills"]:addXP(plyId, skill, xp)
     end
 
     return true
@@ -150,6 +161,8 @@ function Functions.skills.removeXp(plyId, skill, amount)
         if ((tonumber(exports["evolent_skills"]:getSkillLevel(plyId, skill)) or 0) < 1) then return false end
 
         exports["evolent_skills"]:removeXp(plyId, skill, xp)
+    elseif (SkillsSystem == "OT_skills") then
+        exports["OT_skills"]:removeXP(plyId, skill, xp)
     end
 
     return true
@@ -215,6 +228,27 @@ local function registerSkill(skill, definition)
         print(("^3[zyke_lib] %s uses the skill '%s', which evolent_skills only takes from Skills in its config.lua. Add it there^7"):format(ResName, skill))
 
         return false
+    elseif (SkillsSystem == "OT_skills") then
+        -- OT_skills warns that registering while players are online can break it
+        if (GetNumPlayerIndices() > 0) then return false end
+
+        local data = {
+            name = skill,
+            label = definition.label,
+            description = definition.description or definition.label,
+            multiplier = 2.5,
+            maxlevel = definition.maxLevel or 10,
+            maxReward = 20,
+            maxDeduction = 20,
+        }
+
+        for key, value in pairs(settings) do
+            data[key] = value
+        end
+
+        exports["OT_skills"]:registerSkill(data)
+
+        return true
     end
 
     return false

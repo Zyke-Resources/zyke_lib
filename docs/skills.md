@@ -31,7 +31,7 @@ Detection is automatic. To pin a skills resource or disable the bridge, set `ski
 - `"<resource name>"` -- use only that resource.
 - `"none"` -- skip skills resources: every level check passes and XP calls do nothing.
 
-Auto-detection order: `pickle_xp`, `evolent_skills`.
+Auto-detection order: `pickle_xp`, `evolent_skills`, `OT_skills`.
 
 Each skill a resource uses has to exist in the skills resource under the same name. Some take it from `Z.skills.register`, others only from their own config; see [Providers](#providers) for what the server owner adds by hand.
 
@@ -147,6 +147,7 @@ Declares a skill the resource uses, for the skills resources that take skills fr
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `label` | string | required | Shown in the skills resource's menu |
+| `description` | string | the label | Shown with the label where the skills resource has room for it |
 | `maxLevel` | integer | `10` | Highest level |
 | `providers` | table | none | Settings for one skills resource, by its resource name, see below |
 
@@ -170,6 +171,7 @@ Z.skills.register("lockpicking", {
 |---|---|---|---|---|---|---|---|
 | `pickle_xp` | Per skill, from 1 | Level (no XP) | XP, level | Both sides | Both sides | Yes | Yes, levels too |
 | `evolent_skills` | Per skill, from 1 | XP, level | XP, level | Both sides | Both sides | No, config only | Yes, levels too |
+| `OT_skills` | Per skill | XP, level | XP, level | No | No | Yes, with no player online | Yes, levels too |
 
 ### pickle_xp
 
@@ -184,6 +186,15 @@ Z.skills.register("lockpicking", {
 - A skill missing from its config makes evolent_skills print a warning on every call, and reads return `nil`.
 - Levels start at 1. A player it has not loaded yet reads as level 0 and XP 0. Their XP is not passed on, since evolent_skills throws an error for it, and `addXp` and `removeXp` return `false`. It loads a player when their character loads.
 - Client reads ask the server, so they wait for an answer. Call them from a thread, not every frame.
+
+### OT_skills
+
+- The resource folder is `OT_skills`, with capitals, as its docs install it. `"ot_skills"` in `dependency_override.lua` does not match it.
+- Skills come from `Config.skills` in its config or from its `registerSkill` export. `Z.skills.register` calls `registerSkill` only while no player is online, since OT_skills warns that registering with players online can cause problems. So a resource restarted while players are online registers nothing, and returns `false`; the skill stays as long as OT_skills keeps running. Servers that restart resources while players are online add the skill to OT_skills's config instead.
+- The registered skill takes `description` (default: the label), `maxLevel`, and these defaults from OT_skills's own example config: `multiplier = 2.5`, `maxReward = 20`, `maxDeduction = 20`. Any of its `registerSkill` fields can be set in `providers.OT_skills`, such as `maxReward`, `autoRemove` or `bonusmultiplier`.
+- `maxReward` and `maxDeduction` are the most XP one `addXp` or `removeXp` may change. Set them to at least the largest amount the resource gives or takes. Whether a larger amount is cut down or refused is not in its docs.
+- Its docs do not say whether `registerSkill` replaces a skill already in its config, so the server owner defines a skill in only one place.
+- It has no export for a skill's label or the XP of the next level, so `getLabel` and `getNextLevelXp` return `nil`. Its docs do not say where levels start.
 
 ---
 
