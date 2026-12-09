@@ -72,8 +72,9 @@ end
 
 ---@param name string @ Society account name
 ---@param amount number @ Amount to add
+---@param reason? string @ Shown on the account's statement, where the banking system keeps one
 ---@return boolean success
-function Functions.society.add(name, amount)
+function Functions.society.add(name, amount, reason)
     if (type(name) ~= "string" or name == "") then return false end
 
     amount = math.floor(tonumber(amount) or 0)
@@ -84,7 +85,7 @@ function Functions.society.add(name, amount)
     elseif (BankingSystem == "RENEWED_BANKING") then
         return exports["Renewed-Banking"]:addAccountMoney(name, amount) ~= false
     elseif (BankingSystem == "RX_BANKING") then
-        return exports["RxBanking"]:AddSocietyMoney(name, amount, "payment", nil, nil) ~= false
+        return exports["RxBanking"]:AddSocietyMoney(name, amount, reason or "payment", nil, nil) ~= false
     elseif (BankingSystem == "OKOK_BANKING") then
         return exports["okokBanking"]:AddMoney(name, amount) ~= false
     elseif (BankingSystem == "BABLO_BANKING") then
@@ -102,7 +103,7 @@ function Functions.society.add(name, amount)
     end
 
     if (Framework == "QB" or Framework == "QBX") then
-        return exports[getQbBankingResource()]:AddMoney(name, amount) ~= false
+        return exports[getQbBankingResource()]:AddMoney(name, amount, reason) ~= false
     end
 
     if (Framework == "ESX") then
@@ -124,8 +125,9 @@ end
 
 ---@param name string @ Society account name
 ---@param amount number @ Amount to remove
+---@param reason? string @ Shown on the account's statement, where the banking system keeps one
 ---@return boolean success
-function Functions.society.remove(name, amount)
+function Functions.society.remove(name, amount, reason)
     if (type(name) ~= "string" or name == "") then return false end
 
     amount = math.floor(tonumber(amount) or 0)
@@ -136,7 +138,7 @@ function Functions.society.remove(name, amount)
     elseif (BankingSystem == "RENEWED_BANKING") then
         return exports["Renewed-Banking"]:removeAccountMoney(name, amount) ~= false
     elseif (BankingSystem == "RX_BANKING") then
-        return exports["RxBanking"]:RemoveSocietyMoney(name, amount, "payment", nil, nil) ~= false
+        return exports["RxBanking"]:RemoveSocietyMoney(name, amount, reason or "payment", nil, nil) ~= false
     elseif (BankingSystem == "OKOK_BANKING") then
         return exports["okokBanking"]:RemoveMoney(name, amount) ~= false
     elseif (BankingSystem == "BABLO_BANKING") then
@@ -155,7 +157,7 @@ function Functions.society.remove(name, amount)
     end
 
     if (Framework == "QB" or Framework == "QBX") then
-        return exports[getQbBankingResource()]:RemoveMoney(name, amount) ~= false
+        return exports[getQbBankingResource()]:RemoveMoney(name, amount, reason) ~= false
     end
 
     if (Framework == "ESX") then
