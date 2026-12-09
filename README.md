@@ -119,6 +119,12 @@ Some inventories offer a lot of backwards-compatible functionality and you may n
 -   `systems/status.lua`
 -   `functions/getStatus/server.lua`
 
+### Skills
+
+-   `systems/skills.lua`
+-   `functions/skills/client.lua`
+-   `functions/skills/server.lua`
+
 ### Framework
 
 To add in a completely new framework, you would need to modify pretty much all files.
@@ -129,7 +135,7 @@ Currently unused
 
 ## Dependency Override
 
-By default, `zyke_lib` automatically detects which systems you are running (framework, inventory, target, etc.). If auto-detection fails or you want to explicitly specify a system, you can configure this in `dependency_override.lua`.
+By default, `zyke_lib` automatically detects which systems you are running (framework, inventory, target, etc.). If auto-detection fails or you want to explicitly specify a system, you can configure this in `dependency_override.lua`. These can also be set in `server.cfg`, see [Settings in server.cfg](#settings-in-servercfg).
 
 Each system supports the following values:
 
@@ -156,18 +162,19 @@ Each system supports the following values:
 | System | Options |
 |---|---|
 | `gang` | `"auto"`, `"none"`, `"pug-gangs"` |
-| `fuel` | `"auto"`, `"none"`, `"ox_fuel"`, `"LegacyFuel"`, `"cdn-fuel"`, `"lc_fuel"`, `"rcore_fuel"`, `"Renewed-Fuel"`, `"lyre_fuel"` |
-| `vehicleKeys` | `"auto"`, `"none"`, `"zyke_vehiclekeys"`, `"jg-vehiclekeys"`, `"qb-vehiclekeys"`, `"qbx_vehiclekeys"`, `"qs-vehiclekeys"`, `"wasabi_carlock"`, `"Renewed-Vehiclekeys"` |
+| `fuel` | `"auto"`, `"none"`, `"ox_fuel"`, `"LegacyFuel"`, `"cdn-fuel"`, `"lc_fuel"`, `"rcore_fuel"`, `"Renewed-Fuel"`, `"lyre_fuel"`, `"ps-fuel"`, `"qb-fuel"`, `"qs-fuelstations"`, `"BigDaddy-Fuel"`, `"esx-sna-fuel"`, `"ti_fuel"` |
+| `vehicleKeys` | `"auto"`, `"none"`, `"zyke_vehiclekeys"`, `"jg-vehiclekeys"`, `"MrNewbVehicleKeys"`, `"vehicles_keys"`, `"mk_vehiclekeys"`, `"t1ger_keys"`, `"qb-vehiclekeys"`, `"qbx_vehiclekeys"`, `"qs-vehiclekeys"`, `"wasabi_carlock"`, `"Renewed-Vehiclekeys"`, `"mVehicle"`, `"cd_garage"`, `"okokGarage"` |
 | `doorlock` | `"auto"`, `"none"`, `"ox_doorlock"`, `"rcore_doorlock"`, `"qb-doorlock"` |
 | `death` | `"auto"`, `"none"`, `"sky_ambulancejob"`, `"wasabi_ambulance"`, `"wasabi_ambulance_v2"`, `"osp_ambulance"` |
 | `hud` | `"auto"`, `"none"`, or any HUD listed under [HUD Visibility](#hud-visibility) |
 | `banking` | `"auto"`, `"none"`, `"tgg-banking"`, `"Renewed-Banking"`, `"RxBanking"`, `"okokBanking"`, `"bablo-banking"`, `"sky_banking"`, `"kartik-banking"`, `"lation_banking"` |
-| `notification` | `"auto"`, `"none"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"` |
-| `dispatch` | `"auto"`, `"none"`, `"cd_dispatch3d"`, `"ps-dispatch"`, `"cd_dispatch"`, `"qs-dispatch"`, `"rcore_dispatch"`, `"core_dispatch"`, `"tk_dispatch"`, `"codem-dispatchv2"`, `"lb-tablet"` |
+| `notification` | `"auto"`, `"none"`, `"wasabi_notify"`, `"okokNotify"`, `"brutal_notify"`, `"t-notify"`, `"pNotify"`, `"mythic_notify"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"`. A notification's position is used by `ox_lib`, `lation_ui` and `pNotify`, the others show notifications where they are configured to |
+| `dispatch` | `"auto"`, `"none"`, `"cd_dispatch3d"`, `"ps-dispatch"`, `"cd_dispatch"`, `"qs-dispatch"`, `"rcore_dispatch"`, `"core_dispatch"`, `"tk_dispatch"`, `"codem-dispatchv2"`, `"fd_dispatch"`, `"linden_outlawalert"`, `"origen_police"`, `"redutzu-mdt"`, `"wasabi_mdt"`, `"p_mdt"`, `"bub-mdt"`, `"lb-tablet"` |
 | `progressbar` | `"auto"`, `"zyke_lib"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"` |
 | `appearance` | `"auto"`, `"none"`, `"onex-creation"`, `"illenium-appearance"`, `"rcore_clothing"`, `"qb-clothing"`, `"esx_skin"` |
 | `time` | `"auto"`, `"none"`, `"cd_easytime"`, `"qb-weathersync"`, `"av_weather"`. Read by `Z.getGameTime` on the server, which returns nil without one |
 | `status` | `"auto"`, `"none"`, `"zyke_status"`, `"esx_status"`. Read by `Z.getStatus` on the server, see [Status](#status) |
+| `skills` | `"auto"`, `"none"`, `"pickle_xp"`, `"evolent_skills"`, `"OT_skills"`, `"devhub_skillTree"`. Read and changed by `Z.skills`, see [Skills](#skills) |
 
 ### Example
 
@@ -227,7 +234,7 @@ set zyke_webhook_atmrobbery_Alarm ""
 
 | File | Convar | Command |
 |---|---|---|
-| `dependency_override.lua` | `zyke_<system>`, for every key of the file: `zyke_framework`, `zyke_inventory`, `zyke_target`, `zyke_interaction`, `zyke_gang`, `zyke_fuel`, `zyke_vehicleKeys`, `zyke_doorlock`, `zyke_death`, `zyke_hud`, `zyke_banking`, `zyke_notification`, `zyke_phone`, `zyke_dispatch`, `zyke_progressbar`, `zyke_billing`, `zyke_jail`, `zyke_mileage`, `zyke_appearance`, `zyke_time`, `zyke_status` | `setr` |
+| `dependency_override.lua` | `zyke_<system>`, for every key of the file: `zyke_framework`, `zyke_inventory`, `zyke_target`, `zyke_interaction`, `zyke_gang`, `zyke_fuel`, `zyke_vehicleKeys`, `zyke_doorlock`, `zyke_death`, `zyke_hud`, `zyke_banking`, `zyke_notification`, `zyke_phone`, `zyke_dispatch`, `zyke_progressbar`, `zyke_billing`, `zyke_jail`, `zyke_mileage`, `zyke_appearance`, `zyke_time`, `zyke_status`, `zyke_skills` | `setr` |
 | `config.lua` | `zyke_<setting>`, for every setting of the file, such as `zyke_debug`, `zyke_language`, `zyke_localeString`, `zyke_txAdminAdmins`. A setting inside a table joins its path with `_`: `zyke_missionTracker_position`, `zyke_missionTracker_offset_x`, `zyke_missionTracker_offset_y`, `zyke_missionTracker_exitCommand`, `zyke_discordRoles_keepAfterRestart`, `zyke_discordRoles_refreshMinutes`, `zyke_discordRoles_refreshCommand_command`, `zyke_discordRoles_refreshCommand_permission` | `setr` |
 | `webhooks/<resource>.lua` | `zyke_webhook_<resource>_<action>` for one action, `zyke_webhook_<resource>` for every action of the resource that has no URL of its own | `set` |
 
@@ -308,7 +315,7 @@ Z.sendDispatchAlert({
 })
 ```
 
-Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch, core_dispatch, tk_dispatch, codem-dispatchv2 and lb-tablet. Fields, the fallback and each dispatch's limits are in [docs/dispatch.md](docs/dispatch.md).
+Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch, core_dispatch, tk_dispatch, codem-dispatchv2, fd_dispatch, linden_outlawalert, origen_police, redutzu-mdt, wasabi_mdt, p_mdt, bub-mdt and lb-tablet. Fields, the fallback and each dispatch's limits are in [docs/dispatch.md](docs/dispatch.md).
 
 ## Door Lock
 
@@ -401,6 +408,19 @@ With no appearance resource found, `restore` returns `false` and the outfit stay
 | None, on ESX | Nothing |
 
 QBCore and Qbox have no drunk value a server can read: `qb-smallresources` and `qbx_smallresources` count drinks in a client-side counter only. Run a status resource that has one, such as `zyke_status`.
+
+## Skills
+
+`Z.skills` reads and changes a player's XP and level in a skill, such as `"lockpicking"`, through the skills resource the server runs, so resources can reward XP and keep content behind a level. `Z.skills.hasLevel(plyId, skill, level)` gates content on the server, `Z.skills.addXp` and `Z.skills.removeXp` change XP on the server only, and the reads (`getXp`, `getLevel`, `getLabel`, `getNextLevelXp`, `isAvailable`) work on both sides where the skills resource answers there. zyke_lib stores no XP: without a skills resource every level check passes and XP calls do nothing.
+
+| Skills resource | What the server owner sets up |
+|---|---|
+| `pickle_xp` | Nothing, `Z.skills.register` adds missing categories |
+| `evolent_skills` | Every skill the resources use, in `Skills` in its `config.lua` |
+| `OT_skills` | Nothing when resources start with no player online, else the skills in its config |
+| `devhub_skillTree` | A skill tree per skill, in `Config.SkillsCategory` and `Config.MaxLevel` |
+
+See [docs/skills.md](docs/skills.md) for every function and what each skills resource can answer.
 
 ## Discord Roles
 
@@ -514,8 +534,15 @@ Give `zyke_lib` its own bot when another bot or script already uses one: rate li
 | `qs-vehiclekeys` | `GiveKeys`, `GetKey`, and `RemoveKeys` exports with plate/model | Server requests bridge to those client exports; key listing reads `vehiclekeys` item metadata |
 | `wasabi_carlock` | `GiveKey`, `HasKey`, `RemoveKey`, and `GetAllKeys` exports | Give/has/remove use server exports; key listing bridges through the client |
 | `Renewed-Vehiclekeys` | `addKey`, `hasKey`, and `removeKey` exports; `setLockState` sets the `vehicleLock` state bag on vehicles the client owns | `addKey`, `hasKey`, and `removeKey` exports; temporary keys are permanent and key listing is unavailable |
+| `MrNewbVehicleKeys` | `GiveKeysByPlate`, `HasKeysByPlate`, and `RemoveKeysByPlate` exports | `GiveKeysByPlate`, `HasKeysByPlate`, and `RemoveKeysByPlate` exports; temporary keys are permanent and key listing is unavailable |
+| `vehicles_keys` | `doesPlayerOwnPlate` and `getOwnedVehiclePlates` exports; give/remove use its self-give and self-remove server events | `giveVehicleKeysToPlayerId` (owned, or temporary for `giveTemporary`), `isPlayerOwnerOfVehiclePlate`, `removeKeysFromPlayerId`, and `getPlayerIdKeys` exports |
+| `mk_vehiclekeys` | `AddKey`, `HasKey`, and `RemoveKey` exports with a live vehicle | `AddKey`, `HasKey`, `RemoveKey`, and `UpdatePlate` exports with a live vehicle; removal leaves key fob items, and key listing is unavailable |
+| `t1ger_keys` | `GiveJobKeys` export with a live vehicle; `setLockState` uses `SetVehicleLocked`; has/remove unavailable | Give bridges through the client; has, remove, and key listing are unavailable |
+| `mVehicle` | `AddTemporalVehicleClient` and `HasKeyClient` exports with a live vehicle; remove unavailable | `AddTemporalVehicle` and `HasKey` exports with a live vehicle; remove and key listing are unavailable |
+| `cd_garage` | `cd_garage:AddKeys` and `cd_garage:RemoveKeys` events, `DoesPlayerHaveKeys` and `GetKeysData` exports; `setLockState` uses its lock and unlock events | Give/remove send its client events; has and key listing bridge through the client; plates use `GetCorrectPlateFormat` |
+| `okokGarage` | `okokGarage:GiveKeys` and `okokGarage:RemoveKeys` server events; has unavailable | Give bridges through the client; remove triggers `okokGarage:RemoveKeys` without a key check; has and key listing are unavailable |
 
-jg-vehiclekeys provides the `qb-vehiclekeys` and `qbx_vehiclekeys` aliases, so auto-detection and an alias override both resolve to the JG adapter. Its `Config.KeyMode` decides between item and virtual keys and is not exposed, so its capabilities report neither `itemAccess` nor `identifierAccess`. Renewed-Vehiclekeys is supported with its default identifier keys; its `useKeyItem` item-key mode is not supported. Qbox and Quasar require a live vehicle for the operations marked above. Check `requiresVehicle` and `serverAuthoritative` before calling a provider outside a normal streamed-vehicle flow. Capability-only metadata such as `identifierAccess`, `itemAccess`, `liveMenu`, and `actionMaxDistance` is returned unchanged by `getCapabilities()`.
+jg-vehiclekeys provides the `qb-vehiclekeys` and `qbx_vehiclekeys` aliases, so auto-detection and an alias override both resolve to the JG adapter. Its `Config.KeyMode` decides between item and virtual keys and is not exposed, so its capabilities report neither `itemAccess` nor `identifierAccess`. Renewed-Vehiclekeys is supported with its default identifier keys; its `useKeyItem` item-key mode is not supported. Qbox and Quasar require a live vehicle for the operations marked above. Check `requiresVehicle` and `serverAuthoritative` before calling a provider outside a normal streamed-vehicle flow. Capability-only metadata such as `identifierAccess`, `itemAccess`, `liveMenu`, and `actionMaxDistance` is returned unchanged by `getCapabilities()`. mVehicle provides the `qbx_vehiclekeys` alias, which resolves to the mVehicle adapter. mVehicle, cd_garage, and okokGarage are detected after every dedicated key resource, and their built-in keys must be turned on in their own config. okokGarage is called with its default `okokGarage` event prefix, so a changed `Config.EventPrefix` is not supported.
 
 ### Adding a provider
 

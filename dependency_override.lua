@@ -51,11 +51,15 @@ return {
     gang = "auto",
 
     -- Fuel system (set to "none" if you don't need fuel management)
-    -- Options: "auto", "none", "ox_fuel", "LegacyFuel", "cdn-fuel", "lc_fuel", "rcore_fuel", "Renewed-Fuel", "lyre_fuel"
+    -- Options: "auto", "none", "ox_fuel", "LegacyFuel", "cdn-fuel", "lc_fuel", "rcore_fuel", "Renewed-Fuel", "lyre_fuel",
+    -- "ps-fuel", "qb-fuel", "qs-fuelstations", "BigDaddy-Fuel", "esx-sna-fuel", "ti_fuel"
     fuel = "auto",
 
     -- Vehicle key system
-    -- Options: "auto", "none", "zyke_vehiclekeys", "jg-vehiclekeys", "qb-vehiclekeys", "qbx_vehiclekeys", "qs-vehiclekeys", "wasabi_carlock", "Renewed-Vehiclekeys"
+    -- Options: "auto", "none", "zyke_vehiclekeys", "jg-vehiclekeys", "MrNewbVehicleKeys", "vehicles_keys", "mk_vehiclekeys",
+    -- "t1ger_keys", "qb-vehiclekeys", "qbx_vehiclekeys", "qs-vehiclekeys", "wasabi_carlock", "Renewed-Vehiclekeys", "mVehicle",
+    -- "cd_garage", "okokGarage"
+    -- mVehicle, cd_garage and okokGarage are only used when no dedicated key resource runs, and their own keys have to be enabled
     vehicleKeys = "auto",
 
     -- Door lock system, used by resources that lock their doors to a job (set to "none" to add doors yourself)
@@ -80,7 +84,8 @@ return {
     banking = "auto",
 
     -- Notification system (set to "none" to use your framework's built-in notifications)
-    -- Options: "auto", "none", "ox_lib", "lation_ui", "wasabi_uikit"
+    -- Options: "auto", "none", "wasabi_notify", "okokNotify", "brutal_notify", "t-notify", "pNotify", "mythic_notify",
+    -- "ox_lib", "lation_ui", "wasabi_uikit"
     notification = "auto",
 
     -- Phone system, used for phone numbers and texts (set to "none" to only use your framework's phone numbers)
@@ -92,7 +97,8 @@ return {
     -- Dispatch system, used for police alerts (set to "none" to send them as a notification & a map blip instead)
     -- Dispatches are never waited for, the library follows them as they start & stop
     -- Options: "auto", "none", "cd_dispatch3d", "ps-dispatch", "cd_dispatch", "qs-dispatch", "rcore_dispatch",
-    -- "core_dispatch", "tk_dispatch", "codem-dispatchv2", "lb-tablet"
+    -- "core_dispatch", "tk_dispatch", "codem-dispatchv2", "fd_dispatch", "linden_outlawalert", "origen_police",
+    -- "redutzu-mdt", "wasabi_mdt", "p_mdt", "bub-mdt", "lb-tablet"
     dispatch = "auto",
 
     -- Progressbar system
