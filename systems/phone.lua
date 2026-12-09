@@ -6,10 +6,12 @@ if (override == "none") then
     return
 end
 
--- Keep sd-phone first because its provide aliases report the phones it imitates as started
+-- Keep kora_phone & sd-phone first because their provide aliases report the phones they imitate as started, kora_phone
+-- also provides sd-phone
 -- Item-based phones come before npwd, which servers often leave installed beside a newer phone
 -- qb-phone has no entry since it reads the framework's charinfo.phone, which the methods fall back to
 local systems = {
+    "kora_phone",
     "sd-phone",
     "lb-phone",
     "yseries",

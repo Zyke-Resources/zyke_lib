@@ -47,6 +47,10 @@ local onlineReads = {
 
         return playerData and playerData.phoneNumber
     end,
+    ["kora_phone"] = function(plyId)
+        -- The SIM's number in the handset the player selected, nil without a handset or SIM
+        return exports["kora_phone"]:GetPhoneNumber(plyId)
+    end,
 }
 
 -- Reads for an offline character, only for phones that export one

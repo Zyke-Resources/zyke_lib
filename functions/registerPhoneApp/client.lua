@@ -74,6 +74,19 @@ local adds = {
             custom = {enabled = true},
         })
     end,
+    -- Replaces an app registered again. It runs the frame on the NUI origin of the resource in the ui, and covers the
+    -- page until the page loads its compat.js, see docs/phone.md
+    ["kora_phone"] = function(app)
+        return exports["kora_phone"]:RegisterApp({
+            identifier = app.id,
+            name = app.name,
+            description = app.description,
+            resource = app.ui:match("^([^/]+)/"),
+            ui = app.ui,
+            icon = app.icon,
+            defaultApp = app.preinstalled == true,
+        })
+    end,
 }
 
 -- Added again whenever the phone starts, it forgets the apps of other resources when it stops

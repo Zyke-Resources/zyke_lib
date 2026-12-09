@@ -31,9 +31,9 @@ Detection is automatic. To pin a phone or disable the bridge, set `phone` in `de
 
 Phones are never waited for at startup. The bridge follows phone resources as they start and stop, so a phone started later takes over, and the next one (or the framework) takes over when it stops.
 
-Auto-detection order: `sd-phone`, `lb-phone`, `yseries`, `okokPhone`, `roadphone`, `gksphone`, `qs-smartphone-pro`, `qs-smartphone`, `high-phone`, `17mov_Phone`, `npwd`.
+Auto-detection order: `kora_phone`, `sd-phone`, `lb-phone`, `yseries`, `okokPhone`, `roadphone`, `gksphone`, `qs-smartphone-pro`, `qs-smartphone`, `high-phone`, `17mov_Phone`, `npwd`.
 
-- `sd-phone` comes first because it `provide`s the names of the phones it imitates, which then report as started. Any provide alias is resolved to the real resource.
+- `kora_phone` and `sd-phone` come first because they `provide` the names of the phones they imitate, which then report as started. kora_phone provides `lb-phone`, `sd-phone`, `17mov_Phone`, `yseries` and `high-phone`. Any provide alias is resolved to the real resource.
 - `qs-smartphone` with `qs-base` running is treated as the legacy Quasar phone.
 - `qb-phone` needs no entry. It uses the framework's `charinfo.phone`, which the fallback reads.
 
@@ -264,7 +264,7 @@ sd-phone answers with its airplane mode and its cell signal, which counts the Wi
 
 ## Support
 
-Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, yseries and the current qs-smartphone (official docs, checked 2026-12-08). yseries documents no return value, so it always answers `true`. The data check (`Z.hasPhoneData`) works on sd-phone and lb-phone. Every other phone answers `false, "unsupported"`.
+Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, yseries and the current qs-smartphone (official docs, checked 2026-12-08), and on kora_phone (see below). yseries documents no return value, so it always answers `true`. The data check (`Z.hasPhoneData`) works on sd-phone and lb-phone. Every other phone answers `false, "unsupported"`.
 
 | Phone | Number | Offline number | Owner lookup | Texts | Hears texts | Gallery | Source |
 |---|---|---|---|---|---|---|---|
@@ -279,6 +279,7 @@ Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, ys
 | qs-smartphone (legacy, with qs-base) | yes | no | no | no | no | no | archived docs only |
 | high-phone | yes | no | online | yes | no | no | official docs, ownership model undocumented |
 | npwd | yes | no | online | yes | no | no | source |
+| kora_phone | yes | no | online, players who used their phone since they joined | no | no | no | source on GitHub (1.0.0, Dec 2026) |
 | 17mov_Phone | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | export signatures unverified |
 | Framework (QBCore, Qbox) | `charinfo.phone` | yes | online & offline | no | no | no | source |
 | Framework (ESX) | the `phoneNumber` player variable, else `users.phone_number` when the column exists | yes | online & offline | no | no | no | source |
@@ -288,3 +289,11 @@ The lb-phone and yseries docs do not say whether they fire their sent event for 
 The gallery methods cover sd-phone only. The other phones were not checked for gallery exports yet, and return `"unsupported"`.
 
 Phones known only from archived docs, or with undocumented behaviour, may need adjusting once tested against the real resource.
+
+### kora_phone
+
+Kora's phone. Its number belongs to the SIM in the handset the player has selected, so `Z.getPhoneNumber` is `nil, "noNumber"` without a handset or SIM. It reads no number of an offline character.
+
+- `Z.getPhoneNumberOwner` compares digits only, so any formatting matches. It only finds players who used their phone since they joined (the phone opens a session on first use), so an owner who has not, or is offline, returns `"offlineUnsupported"`.
+- It has no server export for texts, the gallery or the data signal, so `Z.sendPhoneMessage`, `Z.getPhonePhotos`, `Z.addPhonePhoto` and `Z.hasPhoneData` answer `"unsupported"`, and `Z.onPhoneMessage` and `Z.onPhonePhotoChange` hear nothing. Its `SendNotification` and `SendSystemMail` exports send a push notification and a mail, not a text, so they are not used for texts.
+- `Z.registerPhoneApp` uses its client export `RegisterApp`. The page has to load kora_phone's bridge as early as possible: `<script src="https://cfx-nui-kora_phone/compat.js"></script>`. Without it the phone keeps the page covered, and after 10 seconds says the app did not respond. On other phones the script does not load and the page works as before. `developer`, `price` (it shows a price but never charges one) and `remSizing` are not used.

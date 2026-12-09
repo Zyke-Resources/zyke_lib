@@ -44,6 +44,10 @@ local sourceLookups = {
 
         return playerData and playerData.source
     end,
+    ["kora_phone"] = function(phoneNumber)
+        -- Compares digits only, and knows only the players who used their phone since they joined
+        return exports["kora_phone"]:GetSourceByPhoneNumber(phoneNumber)
+    end,
 }
 
 -- Used when no phone is running, the framework is then the only place a number can live
