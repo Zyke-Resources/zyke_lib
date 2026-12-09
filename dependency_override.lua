@@ -12,7 +12,7 @@
 --   "<resource_name>"  - Use a specific resource (will wait for it to start)
 --   "none"             - Skip detection entirely, use your framework's built-in system
 --
--- NOTE: "none" is only valid for optional systems (interaction, gang, fuel, vehicleKeys, doorlock, death, banking, notification, phone, dispatch, time, status).
+-- NOTE: "none" is only valid for optional systems (interaction, gang, fuel, vehicleKeys, doorlock, death, banking, notification, phone, dispatch, time, status, skills).
 -- Setting "none" means the library will fall back to your framework's default behavior.
 -- For example, gang = "none" will use QB's built-in gang system.
 
@@ -127,4 +127,9 @@ return {
     -- (set to "none" to read hunger, thirst and stress from QBCore's or Qbox's player metadata, ESX has none of its own)
     -- Options: "auto", "none", "zyke_status", "esx_status"
     status = "auto",
+
+    -- Skills system, which keeps players' XP and levels in skills such as lockpicking, read and changed by resources
+    -- that reward XP or need a level (set to "none" if you don't run one, levels then never hold anything back)
+    -- Options: "auto", "none", "pickle_xp"
+    skills = "auto",
 }

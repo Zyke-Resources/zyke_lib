@@ -1,0 +1,191 @@
+# Skills
+
+The skills bridge reads and changes a player's XP and level in a skill, such as lockpicking or fishing, through whichever skill or XP resource the server runs. Resources use it to reward XP and to keep content behind a level ("needs lockpicking level 3"). zyke_lib stores no XP of its own: without a skills resource nothing is held back and XP goes nowhere.
+
+## Quick Start
+
+```lua
+-- Server, once the resource has loaded
+CreateThread(function()
+    while (not HasLoaderFinished) do Wait(10) end
+
+    Z.skills.register("lockpicking", {label = "Lockpicking", maxLevel = 10})
+end)
+
+-- Server, when a lockpick attempt starts
+if (not Z.skills.hasLevel(plyId, "lockpicking", 3)) then return end
+
+-- Server, after it succeeded
+Z.skills.addXp(plyId, "lockpicking", 25)
+```
+
+List `"skills"` in the resource's `zyke_systems`.
+
+---
+
+## Setup
+
+Detection is automatic. To pin a skills resource or disable the bridge, set `skills` in `dependency_override.lua` or `setr zyke_skills "<value>"` in `server.cfg`:
+
+- `"auto"` (default) -- use the first running skills resource in the order below.
+- `"<resource name>"` -- use only that resource.
+- `"none"` -- skip skills resources: every level check passes and XP calls do nothing.
+
+Auto-detection order: `pickle_xp`.
+
+Each skill a resource uses has to exist in the skills resource under the same name. Some take it from `Z.skills.register`, others only from their own config; see [Providers](#providers) for what the server owner adds by hand.
+
+---
+
+## Terms
+
+- **Skill**: the name the skills resource knows it by, such as `"lockpicking"`. It is the resource's own key, not a label.
+- **XP**: the total XP a player has earned in the skill. It does not start again at 0 on each level.
+- **Level**: the skills resource's own level. Where levels start (0 or 1) and how high they go is the resource's choice, see [Providers](#providers).
+- **Next level XP**: the total XP at which the player reaches the next level, on the same scale as XP, so `xp / nextLevelXp` is a progress bar.
+
+---
+
+## API
+
+Every call takes the skill name as a string. A call with an empty or non-string name returns the same as without a skills system, except `hasLevel`, which returns what it would for a level it can not read.
+
+### `Z.skills.isAvailable()` (client, server)
+
+Returns `true` while a skills resource runs. Use it to show or hide requirement text.
+
+```lua
+if (Z.skills.isAvailable()) then
+    description = ("Needs lockpicking level %d"):format(3)
+end
+```
+
+### `Z.skills.hasLevel(plyId, skill, level)` (server)
+
+Returns `true` when the player's level in the skill is `level` or higher. This is the call that gates content.
+
+- Without a skills resource: always `true`, so nothing is held back.
+- With one that can not tell (the player is not loaded in it yet, or the skill does not exist in it): `false`.
+
+```lua
+if (not Z.skills.hasLevel(plyId, "lockpicking", 3)) then
+    Z.notify(plyId, "needsLevel")
+
+    return
+end
+```
+
+### `Z.skills.hasLevel(skill, level)` (client)
+
+The same check for the local player, for showing a requirement or greying out an option. The server checks again with its own `hasLevel`, a client's answer never decides anything.
+
+Returns `true` without a skills resource and `nil` when the skills resource can not read levels on the client.
+
+```lua
+local canLockpick = Z.skills.hasLevel("lockpicking", 3)
+```
+
+### `Z.skills.getLevel(plyId, skill)` (server), `Z.skills.getLevel(skill)` (client)
+
+Returns the player's level as a number, or `nil` without a skills resource or when it can not tell on that side.
+
+```lua
+local level = Z.skills.getLevel(plyId, "lockpicking")
+```
+
+### `Z.skills.getXp(plyId, skill)` (server), `Z.skills.getXp(skill)` (client)
+
+Returns the player's total XP in the skill, or `nil` without a skills resource or when it can not tell on that side.
+
+```lua
+local xp = Z.skills.getXp("lockpicking")
+```
+
+### `Z.skills.addXp(plyId, skill, amount)` (server)
+
+Adds XP. `amount` is rounded down and has to be above 0. Returns `true` when the call was passed to the skills resource, `false` without one or for an invalid skill or amount. The skills resource has the last word: it may cap the amount, or refuse a skill it does not have.
+
+XP is only changed on the server. Reward it where the server has checked the action, never on a client's word.
+
+```lua
+Z.skills.addXp(plyId, "lockpicking", 25)
+```
+
+### `Z.skills.removeXp(plyId, skill, amount)` (server)
+
+Removes XP, the same way as `addXp`. XP never goes below 0, and some skills resources never take a level away, see [Providers](#providers).
+
+```lua
+Z.skills.removeXp(plyId, "lockpicking", 10)
+```
+
+### `Z.skills.getLabel(skill)` (client, server)
+
+Returns the skill's label from the skills resource, or `nil` when it has none on that side. Fall back to your own locale text.
+
+```lua
+local label = Z.skills.getLabel("lockpicking") or T("lockpicking")
+```
+
+### `Z.skills.getNextLevelXp(plyId, skill)` (server), `Z.skills.getNextLevelXp(skill)` (client)
+
+Returns the total XP at which the player reaches the next level, or `nil` at the highest level, without a skills resource or when it can not tell.
+
+```lua
+local xp, nextXp = Z.skills.getXp("lockpicking"), Z.skills.getNextLevelXp("lockpicking")
+if (xp and nextXp) then
+    progress = xp / nextXp
+end
+```
+
+### `Z.skills.register(skill, definition)` (server)
+
+Declares a skill the resource uses, for the skills resources that take skills from other resources. Call it once from a thread that waited for `HasLoaderFinished`. zyke_lib registers it again whenever the skills resource restarts, since it forgets registered skills.
+
+- `definition` (SkillDefinition):
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `label` | string | required | Shown in the skills resource's menu |
+| `maxLevel` | integer | `10` | Highest level |
+| `providers` | table | none | Settings for one skills resource, by its resource name, see below |
+
+Returns `true` when the skills resource has the skill afterwards, `false` without a skills resource or when it only takes skills from its own config. A skill that already exists in the skills resource is kept as the server owner set it.
+
+```lua
+Z.skills.register("lockpicking", {
+    label = "Lockpicking",
+    maxLevel = 10,
+    providers = {
+        pickle_xp = {xpStart = 500, xpFactor = 0.25},
+    },
+})
+```
+
+---
+
+## Providers
+
+| Resource | Levels | Server reads | Client reads | Label | Next level XP | Register | XP down |
+|---|---|---|---|---|---|---|---|
+| `pickle_xp` | Per skill, from 1 | Level (no XP) | XP, level | Both sides | Both sides | Yes | Yes, levels too |
+
+### pickle_xp
+
+- Skills are pickle_xp's categories. `Z.skills.register` adds a category that is not in its `Config.Categories` with `RegisterXPCategory`, using `xpStart` (default `1000`), `xpFactor` (default `0.2`) and `maxLevel` from `providers.pickle_xp` or the definition. A category in its config is never replaced.
+- The server has no export for a player's XP, so `Z.skills.getXp` returns `nil` there. The client answers it.
+- Levels start at 1. XP stops at the highest level's XP.
+- A player's XP is loaded when their client starts pickle_xp. XP added or removed before that replaces the player's saved XP in the skill.
+
+---
+
+## Without a skills resource
+
+With `skills = "none"`, or no skills resource running:
+
+| Call | Returns |
+|---|---|
+| `isAvailable` | `false` |
+| `hasLevel` | `true` |
+| `getLevel`, `getXp`, `getLabel`, `getNextLevelXp` | `nil` |
+| `addXp`, `removeXp`, `register` | `false`, nothing happens |

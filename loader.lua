@@ -187,6 +187,7 @@ local systemDefinitions = {
     {name = "appearance", global = "AppearanceSystem"},
     {name = "time", global = "TimeSystem"},
     {name = "status", global = "StatusSystem"},
+    {name = "skills", global = "SkillsSystem"},
 }
 
 -- From zyke_systems {...}, which FiveM stores as "zyke_system" entries
