@@ -7,6 +7,7 @@ if (override == "none") then
 end
 
 -- cd_dispatch3d comes first since it also answers the alerts of the dispatches it replaces
+-- Police & MDT resources come after the dedicated dispatches, a server running both alerts through the dispatch
 -- lb-tablet comes last, servers often run it for its other apps beside another dispatch
 local systems = {
     "cd_dispatch3d",
@@ -19,6 +20,7 @@ local systems = {
     "codem-dispatchv2",
     "fd_dispatch",
     "linden_outlawalert",
+    "origen_police",
     "lb-tablet",
 }
 

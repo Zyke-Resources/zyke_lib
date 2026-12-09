@@ -328,6 +328,23 @@ local sends = {
 
         return true
     end,
+    ["origen_police"] = function(alert)
+        -- It takes one job group, so "police" when listed covers its police jobs, else the first job
+        local job = alert.jobs[1]
+        for i = 1, #alert.jobs do
+            if (alert.jobs[i] == "police") then job = "police" end
+        end
+
+        exports["origen_police"]:SendAlert({
+            coords = alert.coords,
+            title = alert.code and ("%s - %s"):format(alert.code, alert.title) or alert.title,
+            type = "GENERAL",
+            message = alert.description or alert.title,
+            job = job,
+        })
+
+        return true
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {
