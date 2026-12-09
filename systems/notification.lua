@@ -11,6 +11,7 @@ local systems = {
     {fileName = "wasabi_notify", variable = "WASABI_NOTIFY"},
     {fileName = "okokNotify", variable = "OKOK"},
     {fileName = "brutal_notify", variable = "BRUTAL"},
+    {fileName = "t-notify", variable = "TNOTIFY"},
     {fileName = "ox_lib", variable = "OX"},
     {fileName = "lation_ui", variable = "LATION"},
     {fileName = "wasabi_uikit", variable = "WASABI"},

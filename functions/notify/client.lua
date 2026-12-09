@@ -107,6 +107,18 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
         return
     end
 
+    if (NotificationSystem == "TNOTIFY") then
+        -- Its tags turn ![url] into an image & {{url}} into a link, so text a player wrote could load any URL
+        -- No position, its type check refuses the position string its docs describe
+        exports["t-notify"]:Alert({
+            style = toInfoType(notifyType),
+            message = (tostring(notifyStr):gsub("!%[", "!\u{200B}["):gsub("{", "{\u{200B}")),
+            duration = length,
+        })
+
+        return
+    end
+
     if (Framework == "QB") then QB.Functions.Notify(notifyStr, notifyType, length) return end
 
     if (Framework == "ESX") then
