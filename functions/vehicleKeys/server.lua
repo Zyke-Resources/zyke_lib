@@ -220,6 +220,15 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "okokGarage") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -259,7 +268,7 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
     end
 
     -- These only give keys from the receiving player's client
-    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys") then
+    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys" or VehicleKeysSystem == "okokGarage") then
         local status, given = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
             timeout = 3000,
             status = true,
@@ -345,7 +354,7 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
     end
 
     -- These only give keys from the receiving player's client
-    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys") then
+    if (VehicleKeysSystem == "qs-vehiclekeys" or VehicleKeysSystem == "t1ger_keys" or VehicleKeysSystem == "okokGarage") then
         local status, given = Z.callback.request(plyId, ("%s:VehicleKeysProviderAction"):format(ResName), {
             timeout = 3000,
             status = true,
@@ -452,7 +461,16 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
     if (not Functions.vehicleKeys.isAvailable()) then return 0 end
 
     local plate = normalizePlate(rawPlate)
-    if (not plate or not Functions.vehicleKeys.has(plyId, plate)) then return 0 end
+    if (not plate) then return 0 end
+
+    -- okokGarage has no key check to confirm the key first, and its event prefix is configurable with this as the default
+    if (VehicleKeysSystem == "okokGarage") then
+        TriggerEvent("okokGarage:RemoveKeys", plate, plyId)
+
+        return 1
+    end
+
+    if (not Functions.vehicleKeys.has(plyId, plate)) then return 0 end
 
     local removed
     if (VehicleKeysSystem == "zyke_vehiclekeys") then
@@ -510,7 +528,16 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
     if (not Functions.vehicleKeys.isAvailable()) then return 0 end
 
     local plate = normalizePlate(rawPlate)
-    if (not plate or not Functions.vehicleKeys.has(plyId, plate)) then return 0 end
+    if (not plate) then return 0 end
+
+    -- okokGarage has no key check to confirm the key first, and its event prefix is configurable with this as the default
+    if (VehicleKeysSystem == "okokGarage") then
+        TriggerEvent("okokGarage:RemoveKeys", plate, plyId)
+
+        return 1
+    end
+
+    if (not Functions.vehicleKeys.has(plyId, plate)) then return 0 end
 
     local removed
     if (VehicleKeysSystem == "zyke_vehiclekeys") then

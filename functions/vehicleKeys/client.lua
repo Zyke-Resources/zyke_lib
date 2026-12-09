@@ -235,6 +235,15 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "okokGarage") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            serverAuthoritative = false,
+        }
+    end
+
     return {}
 end
 
@@ -356,6 +365,13 @@ function Functions.vehicleKeys.give(identifier)
         return true
     end
 
+    if (VehicleKeysSystem == "okokGarage") then
+        -- okokGarage's event prefix is configurable, and this uses its default
+        TriggerServerEvent("okokGarage:GiveKeys", plate)
+
+        return true
+    end
+
     return false
 end
 
@@ -403,6 +419,13 @@ function Functions.vehicleKeys.remove(identifier)
 
     if (VehicleKeysSystem == "cd_garage") then
         TriggerEvent("cd_garage:RemoveKeys", exports["cd_garage"]:GetCorrectPlateFormat(plate))
+
+        return true
+    end
+
+    if (VehicleKeysSystem == "okokGarage") then
+        -- okokGarage's event prefix is configurable, and this uses its default
+        TriggerServerEvent("okokGarage:RemoveKeys", plate, GetPlayerServerId(PlayerId()))
 
         return true
     end
