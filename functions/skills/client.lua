@@ -67,6 +67,10 @@ function Functions.skills.getXp(skill)
         local skillData = exports["OT_skills"]:getSkill(skill)
 
         return type(skillData) == "table" and tonumber(skillData.xp) or nil
+    elseif (SkillsSystem == "kora_skills") then
+        local skillData = exports["kora_skills"]:getRep(skill)
+
+        return type(skillData) == "table" and tonumber(skillData.xp) or nil
     end
 
     return nil
@@ -83,6 +87,10 @@ function Functions.skills.getLevel(skill)
         return tonumber(exports["evolent_skills"]:getSkillLevel(skill))
     elseif (SkillsSystem == "OT_skills") then
         local skillData = exports["OT_skills"]:getSkill(skill)
+
+        return type(skillData) == "table" and tonumber(skillData.level) or nil
+    elseif (SkillsSystem == "kora_skills") then
+        local skillData = exports["kora_skills"]:getRep(skill)
 
         return type(skillData) == "table" and tonumber(skillData.level) or nil
     end
@@ -124,6 +132,10 @@ function Functions.skills.getLabel(skill)
         for i = 1, #categories do
             if (categories[i].skill == skill) then return categories[i].title end
         end
+    elseif (SkillsSystem == "kora_skills") then
+        local skills = exports["kora_skills"]:GetSkillsData()
+
+        return type(skills) == "table" and skills[skill] or nil
     end
 
     return nil
@@ -144,6 +156,12 @@ function Functions.skills.getNextLevelXp(skill)
         if (not level) then return nil end
 
         return getEvolentNextLevelXp(skill, level)
+    elseif (SkillsSystem == "kora_skills") then
+        -- At the highest level its nextLevelXp is that level's own XP
+        local skillData = exports["kora_skills"]:getRep(skill)
+        if (type(skillData) ~= "table" or skillData.level >= skillData.maxLevel) then return nil end
+
+        return tonumber(skillData.nextLevelXp)
     end
 
     return nil

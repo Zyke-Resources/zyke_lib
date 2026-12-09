@@ -10,6 +10,7 @@ local systems = {
     {fileName = "pickle_xp", variable = "pickle_xp"},
     {fileName = "evolent_skills", variable = "evolent_skills"},
     {fileName = "OT_skills", variable = "OT_skills"},
+    {fileName = "kora_skills", variable = "kora_skills"},
     -- A skill tree, servers may run it beside an XP resource for its perks
     {fileName = "devhub_skillTree", variable = "devhub_skillTree"},
 }

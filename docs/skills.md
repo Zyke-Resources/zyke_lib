@@ -31,7 +31,7 @@ Detection is automatic. To pin a skills resource or disable the bridge, set `ski
 - `"<resource name>"` -- use only that resource.
 - `"none"` -- skip skills resources: every level check passes and XP calls do nothing.
 
-Auto-detection order: `pickle_xp`, `evolent_skills`, `OT_skills`, `devhub_skillTree`.
+Auto-detection order: `pickle_xp`, `evolent_skills`, `OT_skills`, `kora_skills`, `devhub_skillTree`.
 
 - `devhub_skillTree` comes last because servers may run it beside an XP resource for its perks.
 
@@ -153,7 +153,7 @@ Declares a skill the resource uses, for the skills resources that take skills fr
 | `maxLevel` | integer | `10` | Highest level |
 | `providers` | table | none | Settings by skills resource name, see [Providers](#providers) for what each takes |
 
-Returns `true` when the skills resource has the skill afterwards: registered now, or found in its config (pickle_xp, evolent_skills). Returns `false` without a skills resource, when it can not register now (OT_skills with players online), or when the skill is missing from a config that only the server owner fills (evolent_skills, devhub_skillTree). pickle_xp keeps a category its config already has; for OT_skills, see [Providers](#providers).
+Returns `true` when the skills resource has the skill afterwards: registered now, or found in its config (pickle_xp, evolent_skills, kora_skills). Returns `false` without a skills resource, when it can not register now (OT_skills with players online), or when the skill is missing from a config that only the server owner fills (evolent_skills, kora_skills, devhub_skillTree). pickle_xp keeps a category its config already has; for OT_skills, see [Providers](#providers).
 
 ```lua
 Z.skills.register("lockpicking", {
@@ -174,6 +174,7 @@ Z.skills.register("lockpicking", {
 | `pickle_xp` | Per skill, from 1 | Level (no XP) | XP, level | Both sides | Both sides | Yes | Yes, levels too |
 | `evolent_skills` | Per skill, from 1 | XP, level | XP, level | Both sides | Both sides | No, config only | Yes, levels too |
 | `OT_skills` | Per skill | XP, level | XP, level | No | No | Yes, with no player online | Yes, levels too |
+| `kora_skills` | Per skill, from 1 to 99 | XP, level | XP, level | Both sides | Both sides | No, config only | No |
 | `devhub_skillTree` | Per skill tree | XP, level | None | Client only | No | No, config only | Within the level only |
 
 ### pickle_xp
@@ -198,6 +199,14 @@ Z.skills.register("lockpicking", {
 - `maxReward` and `maxDeduction` are the most XP one `addXp` or `removeXp` may change. Set them to at least the largest amount the resource gives or takes. Whether a larger amount is cut down or refused is not in its docs.
 - Its docs do not say whether `registerSkill` replaces a skill already in its config, so the server owner defines a skill in only one place.
 - It has no export for a skill's label or the XP of the next level, so `getLabel` and `getNextLevelXp` return `nil`. Its docs do not say where levels start.
+
+### kora_skills
+
+- Kora's skills resource. Skills only come from `Config.skills` and `Config.skillOrder` in its `shared/config.lua` (the `config.lua` at its root is not loaded). The server owner adds every skill the resources use to both, with a `label`, and restarts kora_skills. `Z.skills.register` adds nothing: it returns `true` when the skill is in that config and prints a console warning naming the skill when it is not.
+- Levels start at 1 and go to its `Config.maxLevel` (99), on one XP curve shared by every skill.
+- `addXp` returns kora_skills's own answer: `false` for a skill missing from its config, a player without a character, or an amount above its `Config.maxAward` (default `100000`). XP stops at the highest level's XP.
+- It has no way to take XP away, so `removeXp` always returns `false`.
+- The client reads the player's skills that kora_skills sends it, so `getXp`, `getLevel` and `getNextLevelXp` return `nil` there until the character's skills have loaded.
 
 ### devhub_skillTree
 
