@@ -17,6 +17,7 @@ local systems = {
     "core_dispatch",
     "tk_dispatch",
     "codem-dispatchv2",
+    "fd_dispatch",
     "lb-tablet",
 }
 

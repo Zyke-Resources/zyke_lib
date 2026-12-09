@@ -279,6 +279,33 @@ local sends = {
 
         return callId ~= nil and callId ~= false
     end,
+    ["fd_dispatch"] = function(alert)
+        local blip = alert.blip
+
+        -- The server has no street names, fd_dispatch requires the field
+        local added = exports["fd_dispatch"]:addAlert({
+            title = alert.title,
+            description = alert.description,
+            groups = alert.jobs,
+            location = {coords = alert.coords, street = ""},
+            priority = alert.priority,
+            code = alert.code,
+            metadata = {},
+            isEmergency = isUrgent(alert),
+            blip = {
+                title = alert.title,
+                time = blip.duration * 1000,
+                coords = alert.coords,
+                sprite = blip.sprite,
+                radius = blip.radius,
+                color = blip.colour,
+                scale = blip.scale,
+                flashes = blip.flash,
+            },
+        })
+
+        return added == true
+    end,
     ["lb-tablet"] = function(alert)
         local blip = alert.blip
         local options = {
