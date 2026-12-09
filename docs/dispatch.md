@@ -34,7 +34,7 @@ Detection is automatic. To pin a dispatch or disable the bridge, set `dispatch` 
 
 Dispatches are never waited for at startup. The bridge follows dispatch resources as they start and stop, so a dispatch started later takes over, and the next one (or the fallback) takes over when it stops.
 
-Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `linden_outlawalert`, `origen_police`, `redutzu-mdt`, `wasabi_mdt`, `p_mdt`, `bub-mdt`, `lb-tablet`.
+Auto-detection order: `cd_dispatch3d`, `ps-dispatch`, `cd_dispatch`, `qs-dispatch`, `rcore_dispatch`, `core_dispatch`, `tk_dispatch`, `codem-dispatchv2`, `fd_dispatch`, `linden_outlawalert`, `kora_dispatch`, `origen_police`, `redutzu-mdt`, `wasabi_mdt`, `p_mdt`, `bub-mdt`, `lb-tablet`.
 
 - `cd_dispatch3d` comes first because it also answers the alerts of the dispatches it replaces (ps-dispatch, cd_dispatch, lb-tablet, rcore_dispatch).
 - Police and MDT resources with a dispatch of their own (`origen_police` onwards) come after the dedicated dispatches, so a server that runs both sends its alerts through the dispatch.
@@ -74,7 +74,7 @@ Sends an alert. Returns `true` when a dispatch resource took it, `false` when th
 
 The police jobs are every job whose type is `"leo"` on QBCore and Qbox. ESX jobs have no type, so there they are `police` and `sheriff`, whichever exist. Pass `jobs` when the server uses other job names.
 
-When the dispatch resource throws an error or refuses the alert (lb-tablet when no MDT takes any of the jobs, codem-dispatchv2 when it returns `false`, fd_dispatch when `addAlert` does not return `true`, redutzu-mdt when it rejects the call, wasabi_mdt when its dispatch module is unavailable), the fallback is sent and the result is `false`.
+When the dispatch resource throws an error or refuses the alert (lb-tablet when no MDT takes any of the jobs, codem-dispatchv2 when it returns `false`, fd_dispatch when `addAlert` does not return `true`, redutzu-mdt when it rejects the call, wasabi_mdt when its dispatch module is unavailable, kora_dispatch when it refuses the call), the fallback is sent and the result is `false`.
 
 ---
 
@@ -104,6 +104,7 @@ Players whose job is off duty are skipped. ESX jobs without a duty state count a
 | codem-dispatchv2 | Server export `SendDispatchAlert` | Title and description are joined into its single text | official docs |
 | fd_dispatch | Server export `addAlert` | Jobs must be in its `allowedGroups`. With `radius`, it hides the sprite and places the blip at a random spot inside the radius. No sound setting. The street is left empty, the server cannot read street names | official docs |
 | linden_outlawalert | Server event `wf-alerts:svNotify` | ESX only, it matches the job names on its client. `priority = 1` shows as its officer-down style. The notification shows for 10 seconds and the blip fades out over about 50, `blip.duration` is not used. No radius, flash or sound setting, it plays its sound for every alert | source on GitHub (2.7.1, Nov 2021) |
+| kora_dispatch | Server export `createCall` | Kora's dispatch. It only takes calls from resources listed in its `Config.trustedCallers`, and the alert runs in the resource that sends it, so add each resource that sends alerts there; otherwise every alert gets the fallback. All `jobs` must be Kora jobs of one job type (`leo`, `ems`), else it refuses the call. `priority` is clamped to its three levels, without one it uses its default 2. `blip.duration` sets how long the call stays live. Its config sets the map blip and the sound, so the other `blip` fields and `sound` are not used | source on GitHub (1.0.0, Dec 2026) |
 | origen_police | Server export `SendAlert` | It takes one job group: `police` when it is in `jobs`, else the first job. The code goes in front of the title, the type is always `GENERAL`. No blip, priority or sound setting | official docs |
 | redutzu-mdt | Server export `CreateDispatchCall` | The alert type is the title in lower case with underscores (`"Store robbery"` becomes `store_robbery`). Its `Config.Dispatch.Alerts` entry of that name sets the blip and how long the call stays, so `blip` is not used, and a new alert close to an open call of the same type joins that call. Without a `code` it gets `10-00`. No sound setting. With a third-party dispatch set in its config, it passes the alert on to that dispatch | official docs |
 | wasabi_mdt | Server export `CreateDispatch` | It sends every call to the departments in its config, so `jobs` is not used. Its type stays the default `disturbance`, and its priority the default, since its docs leave open which end is urgent. Its own config sets the blip. No sound setting | official docs |
@@ -121,4 +122,4 @@ ps-dispatch makes a call for a whole job only through its client export `CustomA
 
 ### Units the dispatches leave undocumented
 
-The bridge passes `blip.duration` in the unit each dispatch documents: minutes for ps-dispatch, cd_dispatch and codem-dispatchv2 (rounded up to whole minutes for the last two), milliseconds for qs-dispatch, core_dispatch, tk_dispatch and fd_dispatch, and seconds for rcore_dispatch and p_mdt. lb-tablet's `time` has no documented unit and is given in seconds. Check these against the real resource once it is tested on a server.
+The bridge passes `blip.duration` in the unit each dispatch documents: minutes for ps-dispatch, cd_dispatch and codem-dispatchv2 (rounded up to whole minutes for the last two), milliseconds for qs-dispatch, core_dispatch, tk_dispatch, fd_dispatch and kora_dispatch, and seconds for rcore_dispatch and p_mdt. lb-tablet's `time` has no documented unit and is given in seconds. Check these against the real resource once it is tested on a server.

@@ -20,6 +20,7 @@ local systems = {
     "codem-dispatchv2",
     "fd_dispatch",
     "linden_outlawalert",
+    "kora_dispatch",
     "origen_police",
     "redutzu-mdt",
     "wasabi_mdt",

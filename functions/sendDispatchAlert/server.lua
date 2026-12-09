@@ -328,6 +328,25 @@ local sends = {
 
         return true
     end,
+    ["kora_dispatch"] = function(alert)
+        -- It takes priorities 1 to 3 and reads anything else as its default 2
+        local priority = alert.priority and math.max(1, math.min(alert.priority, 3)) or nil
+
+        -- False when it refuses the call: the calling resource is missing from its Config.trustedCallers, a job is
+        -- unknown, or the jobs belong to more than one job type
+        local callId, err = exports["kora_dispatch"]:createCall({
+            jobs = alert.jobs,
+            coords = alert.coords,
+            code = alert.code,
+            title = alert.title,
+            message = alert.description,
+            priority = priority,
+            duration = alert.blip.duration * 1000,
+        })
+        if (not callId) then Functions.debug.internal("^1kora_dispatch refused a dispatch alert: " .. tostring(err) .. "^7") end
+
+        return callId ~= nil and callId ~= false
+    end,
     ["origen_police"] = function(alert)
         -- It takes one job group, so "police" when listed covers its police jobs, else the first job
         local job = alert.jobs[1]
