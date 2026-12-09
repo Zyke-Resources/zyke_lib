@@ -24,6 +24,15 @@ local function getTitle()
     return titles[language]
 end
 
+-- For resources without zyke_lib's primary & inform types
+---@param notifyType string
+---@return string notifyType
+local function toInfoType(notifyType)
+    if (notifyType == "primary" or notifyType == "inform") then return "info" end
+
+    return notifyType
+end
+
 ---@param key string
 ---@param formatting? any[] | string | number @ Values for the %s placeholders; a single value fills the only one
 ---@param length? number @ ms
@@ -73,6 +82,12 @@ function Functions.notify(key, formatting, length, raw, _notifyType, position)
         }
 
         exports["wasabi_uikit"]:Notification(data)
+
+        return
+    end
+
+    if (NotificationSystem == "WASABI_NOTIFY") then
+        exports["wasabi_notify"]:notify(getTitle(), notifyStr, length, toInfoType(notifyType))
 
         return
     end

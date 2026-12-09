@@ -5,7 +5,9 @@ if (override == "none") then
     return
 end
 
+-- Notification-only resources first, servers often run the UI libraries for other scripts
 local systems = {
+    {fileName = "wasabi_notify", variable = "WASABI_NOTIFY"},
     {fileName = "ox_lib", variable = "OX"},
     {fileName = "lation_ui", variable = "LATION"},
     {fileName = "wasabi_uikit", variable = "WASABI"},
