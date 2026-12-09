@@ -3,6 +3,23 @@ if (not chunk) then return error(("Failed to load webhooks/%s.lua. Missing webho
 
 local webhooks = load(chunk)()
 
+-- The zyke_webhook_<resource>_<action> convar wins over the file, & zyke_webhook_<resource> serves every action that has neither
+-- Only read here on the server, a URL set with setr would reach every client
+local unsetConvar = "__zyke_lib_unset__"
+local webhookConvar = "zyke_webhook_" .. TrimmedResName
+
+---@param action string
+---@return string? webhook @ Empty or nil when the action is not logged
+local function getWebhook(action)
+    local webhook = GetConvar(("%s_%s"):format(webhookConvar, action), unsetConvar)
+    if (webhook ~= unsetConvar) then return webhook end
+
+    webhook = webhooks[action]
+    if (webhook and #webhook > 0) then return webhook end
+
+    return GetConvar(webhookConvar, "")
+end
+
 ---@alias DiscordId string @Use ROLE:x or USER:x to format, to tag properly
 
 ---@param action string
@@ -15,7 +32,7 @@ local function sendLog(action, handler, message, rawData, tag, removeHeader, mes
     local bot = {
         username = "Zyke Resources' Logs",
         avatar = "https://cdn.discordapp.com/attachments/1048900415967744031/1117129086104514721/New_Logo.png",
-        webhook = webhooks[action]
+        webhook = getWebhook(action)
     }
 
     if (not bot.webhook or #bot.webhook <= 0) then return end
