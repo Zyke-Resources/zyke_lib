@@ -9,6 +9,7 @@ local systems = {
     "jg-vehiclekeys",
     "MrNewbVehicleKeys",
     "vehicles_keys",
+    "mk_vehiclekeys",
     "qb-vehiclekeys",
     "qbx_vehiclekeys",
     "qs-vehiclekeys",

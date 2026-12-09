@@ -192,6 +192,17 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            requiresVehicle = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -212,6 +223,13 @@ function Functions.vehicleKeys.has(identifier)
         if (not vehicle) then return false end
 
         return exports["qbx_vehiclekeys"]:HasKeys(vehicle) == true
+    end
+
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        return exports["mk_vehiclekeys"]:HasKey(vehicle) == true
     end
 
     local plate = resolvePlate(identifier)
@@ -263,6 +281,13 @@ function Functions.vehicleKeys.give(identifier)
         return true
     end
 
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        return exports["mk_vehiclekeys"]:AddKey(vehicle) ~= false
+    end
+
     return false
 end
 
@@ -298,6 +323,14 @@ function Functions.vehicleKeys.remove(identifier)
         TriggerServerEvent("vehicles_keys:selfRemoveKeys", plate)
 
         return true
+    end
+
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        -- Key fob items are not removed by this
+        return exports["mk_vehiclekeys"]:RemoveKey(vehicle) ~= false
     end
 
     return false

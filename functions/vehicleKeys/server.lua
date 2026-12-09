@@ -44,7 +44,7 @@ local function getVehicle(plate)
     local vehicle = Z.getVehicleByPlate(plate)
     if (vehicle and DoesEntityExist(vehicle) and GetEntityType(vehicle) == 2) then return vehicle end
 
-    -- Qbox exports require an entity, while synced state may hold a plate hidden by a fake plate
+    -- Qbox and mk_vehiclekeys exports require an entity, while synced state may hold a plate hidden by a fake plate
     local vehicles = GetAllVehicles()
     for i = 1, #vehicles do
         local statePlate = Entity(vehicles[i]).state.plate
@@ -178,6 +178,18 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            renamePlate = true,
+            requiresVehicle = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -240,6 +252,13 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
 
     if (VehicleKeysSystem == "vehicles_keys") then
         return exports["vehicles_keys"]:giveVehicleKeysToPlayerId(plyId, plate, "owned") ~= false
+    end
+
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false, "noVehicleFound" end
+
+        return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
     end
 
     return false, "keyProviderUnavailable"
@@ -305,6 +324,13 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["vehicles_keys"]:giveVehicleKeysToPlayerId(plyId, plate, "temporary") ~= false
     end
 
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false, "noVehicleFound" end
+
+        return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
+    end
+
     return false, "keyProviderUnavailable"
 end
 
@@ -338,6 +364,13 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plyId, plate) == true end
     if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plyId, plate) == true end
     if (VehicleKeysSystem == "vehicles_keys") then return exports["vehicles_keys"]:isPlayerOwnerOfVehiclePlate(plyId, plate, false) == true end
+
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false end
+
+        return exports["mk_vehiclekeys"]:HasKey(vehicle, plyId) == true
+    end
 
     return false
 end
@@ -381,6 +414,12 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
         removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
     elseif (VehicleKeysSystem == "vehicles_keys") then
         removed = exports["vehicles_keys"]:removeKeysFromPlayerId(plyId, plate)
+    elseif (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return 0 end
+
+        -- Key fob items are not removed by this
+        removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
     else
         return 0
     end
@@ -430,6 +469,12 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
         removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
     elseif (VehicleKeysSystem == "vehicles_keys") then
         removed = exports["vehicles_keys"]:removeKeysFromPlayerId(plyId, plate)
+    elseif (VehicleKeysSystem == "mk_vehiclekeys") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return 0 end
+
+        -- Key fob items are not removed by this
+        removed = exports["mk_vehiclekeys"]:RemoveKey(vehicle, plyId)
     else
         return 0
     end
@@ -480,6 +525,15 @@ function Functions.vehicleKeys.renamePlate(rawOldPlate, rawNewPlate)
         if (type(result) == "table") then return result.success == true end
 
         return result ~= false
+    end
+
+    if (VehicleKeysSystem == "mk_vehiclekeys") then
+        local oldPlate = normalizePlate(rawOldPlate)
+        local newPlate = normalizePlate(rawNewPlate)
+        if (not oldPlate or not newPlate) then return false end
+
+        -- Only its key fob items store the plate, and it documents no return value here
+        return exports["mk_vehiclekeys"]:UpdatePlate(oldPlate, newPlate) ~= false
     end
 
     return false
