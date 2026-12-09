@@ -181,36 +181,43 @@ end
 ---@param name string @ Society account name
 ---@param label string @ Shown in the banking system
 ---@return boolean exists
+---@return boolean created @ This call made the account, false where the banking system does not tell
 function Functions.society.ensure(name, label)
-    if (type(name) ~= "string" or name == "") then return false end
+    if (type(name) ~= "string" or name == "") then return false, false end
 
     if (BankingSystem == "TGG_BANKING") then
         -- Returns the account as it is when it already exists
         local result = exports["tgg-banking"]:CreateBusinessAccount(name, 0, label)
 
-        return result ~= nil and (result.success == true or result.account ~= nil)
+        return result ~= nil and (result.success == true or result.account ~= nil), false
     elseif (BankingSystem == "RENEWED_BANKING") then
         -- CreateJobAccount only checks its cache, which it fills from the database a moment after it starts, so
         -- during boot it inserts an account that already exists and errors on the duplicate key
-        if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts_new` WHERE `id` = ?", {name})) then return true end
+        if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts_new` WHERE `id` = ?", {name})) then return true, false end
 
-        return exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0) ~= nil
+        local created = exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0) ~= nil
+
+        return created, created
     elseif (BankingSystem == "KORA_BANKING") then
-        if (exports["kora_banking"]:GetAccount(name)) then return true end
+        if (exports["kora_banking"]:GetAccount(name)) then return true, false end
 
         -- It has no account labels, and makes the accounts of every job and gang itself when it starts
-        return exports["kora_banking"]:CreateJobAccount(name, 0) ~= false
+        local created = exports["kora_banking"]:CreateJobAccount(name, 0) ~= false
+
+        return created, created
     elseif (BankingSystem) then
         local balance = Functions.society.get(name)
 
-        return type(balance) == "number"
+        return type(balance) == "number", false
     end
 
     if (Framework == "QB" or Framework == "QBX") then
         -- CreateJobAccount doesn't check for an existing account
-        if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts` WHERE `account_name` = ?", {name})) then return true end
+        if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts` WHERE `account_name` = ?", {name})) then return true, false end
 
-        return exports[getQbBankingResource()]:CreateJobAccount(name, 0) ~= nil
+        local created = exports[getQbBankingResource()]:CreateJobAccount(name, 0) ~= nil
+
+        return created, created
     end
 
     if (Framework == "ESX") then
@@ -220,17 +227,18 @@ function Functions.society.ensure(name, label)
             p:resolve(account ~= nil)
         end)
 
-        if (Citizen.Await(p)) then return true end
+        if (Citizen.Await(p)) then return true, false end
 
         -- AddSharedAccount came with later esx_addonaccount versions
-        local created, account = pcall(function()
+        local called, account = pcall(function()
             return exports["esx_addonaccount"]:AddSharedAccount({name = name, label = label}, 0)
         end)
+        local created = called and account ~= nil
 
-        return created and account ~= nil
+        return created, created
     end
 
-    return false
+    return false, false
 end
 
 -- esx_society keeps a job's shared account as society_<job>, QBCore and Qbox banking use the job name
