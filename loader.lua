@@ -377,7 +377,9 @@ local unlistedSystems = {}
 for i = 1, #systemDefinitions do
     local definition = systemDefinitions[i]
     local func = compileSystem(definition.name)
-    local override = dependencyOverrides[definition.name] or "auto"
+
+    -- A zyke_<system> convar wins over dependency_override.lua, so a server.cfg setting outlives an update
+    local override = GetConvar("zyke_" .. definition.name, dependencyOverrides[definition.name] or "auto")
 
     -- Without a list every system is awaited, as it was before the list existed
     local isAwaited = not listedSystems or definition.isAlwaysAwaited or listedSystems[definition.name]
