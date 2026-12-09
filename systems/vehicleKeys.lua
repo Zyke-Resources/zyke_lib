@@ -16,6 +16,8 @@ local systems = {
     "qs-vehiclekeys",
     "wasabi_carlock",
     "Renewed-Vehiclekeys",
+    -- Keys built into a bigger vehicle resource, last so a dedicated key resource wins
+    "mVehicle",
 }
 
 -- Resolve provide aliases to a supported real resource so the alias cannot select the wrong adapter contract

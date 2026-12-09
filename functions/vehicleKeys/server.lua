@@ -44,7 +44,7 @@ local function getVehicle(plate)
     local vehicle = Z.getVehicleByPlate(plate)
     if (vehicle and DoesEntityExist(vehicle) and GetEntityType(vehicle) == 2) then return vehicle end
 
-    -- Qbox and mk_vehiclekeys exports require an entity, while synced state may hold a plate hidden by a fake plate
+    -- Entity-based exports such as Qbox's need the entity, while synced state may hold a plate hidden by a fake plate
     local vehicles = GetAllVehicles()
     for i = 1, #vehicles do
         local statePlate = Entity(vehicles[i]).state.plate
@@ -199,6 +199,16 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "mVehicle") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            hasKey = true,
+            requiresVehicle = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -269,6 +279,14 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
         if (not vehicle) then return false, "noVehicleFound" end
 
         return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
+    end
+
+    if (VehicleKeysSystem == "mVehicle") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false, "noVehicleFound" end
+
+        -- Grants temporary control, and refuses vehicles mVehicle already manages
+        return exports["mVehicle"]:AddTemporalVehicle(plyId, vehicle) == true
     end
 
     return false, "keyProviderUnavailable"
@@ -342,6 +360,14 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["mk_vehiclekeys"]:AddKey(vehicle, plyId) ~= false
     end
 
+    if (VehicleKeysSystem == "mVehicle") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false, "noVehicleFound" end
+
+        -- Grants temporary control, and refuses vehicles mVehicle already manages
+        return exports["mVehicle"]:AddTemporalVehicle(plyId, vehicle) == true
+    end
+
     return false, "keyProviderUnavailable"
 end
 
@@ -381,6 +407,13 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
         if (not vehicle) then return false end
 
         return exports["mk_vehiclekeys"]:HasKey(vehicle, plyId) == true
+    end
+
+    if (VehicleKeysSystem == "mVehicle") then
+        local vehicle = getVehicle(plate)
+        if (not vehicle) then return false end
+
+        return exports["mVehicle"]:HasKey(plyId, vehicle) == true
     end
 
     return false

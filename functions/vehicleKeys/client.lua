@@ -213,6 +213,16 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "mVehicle") then
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            hasKey = true,
+            requiresVehicle = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -240,6 +250,13 @@ function Functions.vehicleKeys.has(identifier)
         if (not vehicle) then return false end
 
         return exports["mk_vehiclekeys"]:HasKey(vehicle) == true
+    end
+
+    if (VehicleKeysSystem == "mVehicle") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        return exports["mVehicle"]:HasKeyClient(vehicle) == true
     end
 
     local plate = resolvePlate(identifier)
@@ -306,6 +323,14 @@ function Functions.vehicleKeys.give(identifier)
         exports["t1ger_keys"]:GiveJobKeys(plate, Functions.getModelLabel(GetEntityModel(vehicle)), true)
 
         return true
+    end
+
+    if (VehicleKeysSystem == "mVehicle") then
+        local vehicle = resolveVehicle(identifier)
+        if (not vehicle) then return false end
+
+        -- Grants temporary control, and refuses vehicles mVehicle already manages
+        return exports["mVehicle"]:AddTemporalVehicleClient(vehicle) == true
     end
 
     return false
