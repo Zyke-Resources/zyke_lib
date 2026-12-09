@@ -3,10 +3,11 @@ local awaitSystemStarting, override = ...
 if (override == "none") then return end
 
 -- Exact overrides can use any resource name; this list only controls auto-detection order
--- Keep zyke_vehiclekeys and jg-vehiclekeys ahead of the resources their provide aliases can report as started
+-- Keep dedicated key resources ahead of the qb, qbx and qs names, which provide aliases can report as started
 local systems = {
     "zyke_vehiclekeys",
     "jg-vehiclekeys",
+    "MrNewbVehicleKeys",
     "qb-vehiclekeys",
     "qbx_vehiclekeys",
     "qs-vehiclekeys",

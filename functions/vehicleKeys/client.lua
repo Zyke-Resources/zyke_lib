@@ -169,6 +169,17 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        -- Item or identifier access depends on its item-based keys setting, which it does not expose
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -200,6 +211,7 @@ function Functions.vehicleKeys.has(identifier)
     if (VehicleKeysSystem == "qs-vehiclekeys") then return exports["qs-vehiclekeys"]:GetKey(plate) == true end
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:HasKey(plate) == true end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plate) == true end
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plate) == true end
 
     return false
 end
@@ -230,6 +242,7 @@ function Functions.vehicleKeys.give(identifier)
     end
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:GiveKey(plate) ~= false end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:addKey(plate) ~= false end
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plate) ~= false end
 
     return false
 end
@@ -260,6 +273,7 @@ function Functions.vehicleKeys.remove(identifier)
     end
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:RemoveKey(plate) ~= false end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:removeKey(plate) ~= false end
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plate) ~= false end
 
     return false
 end

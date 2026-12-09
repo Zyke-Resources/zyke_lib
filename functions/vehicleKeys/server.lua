@@ -154,6 +154,17 @@ function Functions.vehicleKeys.getCapabilities()
         }
     end
 
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        -- Item or identifier access depends on its item-based keys setting, which it does not expose
+        return {
+            provider = VehicleKeysSystem,
+            giveKey = true,
+            removeKey = true,
+            hasKey = true,
+            serverAuthoritative = true,
+        }
+    end
+
     return {}
 end
 
@@ -208,6 +219,10 @@ function Functions.vehicleKeys.give(plyId, rawPlate, allowFallback, context)
 
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then
         return exports["Renewed-Vehiclekeys"]:addKey(plyId, plate) ~= false
+    end
+
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plyId, plate) ~= false
     end
 
     return false, "keyProviderUnavailable"
@@ -265,6 +280,10 @@ function Functions.vehicleKeys.giveTemporary(plyId, rawPlate, skipCanGiveCheck, 
         return exports["Renewed-Vehiclekeys"]:addKey(plyId, plate) ~= false
     end
 
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        return exports["MrNewbVehicleKeys"]:GiveKeysByPlate(plyId, plate) ~= false
+    end
+
     return false, "keyProviderUnavailable"
 end
 
@@ -296,6 +315,7 @@ function Functions.vehicleKeys.has(plyId, rawPlate)
     end
     if (VehicleKeysSystem == "wasabi_carlock") then return exports["wasabi_carlock"]:HasKey(plyId, plate) == true end
     if (VehicleKeysSystem == "Renewed-Vehiclekeys") then return exports["Renewed-Vehiclekeys"]:hasKey(plyId, plate) == true end
+    if (VehicleKeysSystem == "MrNewbVehicleKeys") then return exports["MrNewbVehicleKeys"]:HasKeysByPlate(plyId, plate) == true end
 
     return false
 end
@@ -335,6 +355,8 @@ function Functions.vehicleKeys.remove(plyId, rawPlate)
         removed = exports["wasabi_carlock"]:RemoveKey(plyId, plate)
     elseif (VehicleKeysSystem == "Renewed-Vehiclekeys") then
         removed = exports["Renewed-Vehiclekeys"]:removeKey(plyId, plate)
+    elseif (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
     else
         return 0
     end
@@ -380,6 +402,8 @@ function Functions.vehicleKeys.removeAll(plyId, rawPlate)
         removed = exports["wasabi_carlock"]:RemoveKey(plyId, plate)
     elseif (VehicleKeysSystem == "Renewed-Vehiclekeys") then
         removed = exports["Renewed-Vehiclekeys"]:removeKey(plyId, plate)
+    elseif (VehicleKeysSystem == "MrNewbVehicleKeys") then
+        removed = exports["MrNewbVehicleKeys"]:RemoveKeysByPlate(plyId, plate)
     else
         return 0
     end
