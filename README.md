@@ -158,6 +158,8 @@ if (vehicles.active) then query = query .. " AND " .. vehicles.active end
 
 A resource that drains hunger and thirst itself turns the framework's own drain off with `Z.setFrameworkNeedsDecay(false)` (server) and back on with `true` when it stops. Only Kora has such a switch (kora_core's needs module), so the call returns `false` and changes nothing on ESX, QBCore and Qbox.
 
+A vehicle shop reads the framework's own list of vehicles and prices with `Z.getFrameworkVehicles()` (server): a table keyed by model in QBCore's shape (`model`, `name`, `brand`, `price`, `category` as QBCore's category key, `type`), and the resource it came from (`"qb-core"`, `"qbx_core"` or `"kora_core"`). Kora's category labels are turned into QBCore's keys (`"Sports Classics"` gives `"sportsclassics"`) and its vehicles get a type from the category. ESX keeps no such list, so it returns nil there.
+
 It is nil before the framework is known and for a framework the library does not support. Qbox's QBCore bridge gets Qbox's schema. Kora keeps the QBCore table names with other columns: the vehicle's `state` is `'out'`, `'garaged'` or `'impounded'` where QBCore stores 0, 1 or 2, the garage is in `garage_id`, the model is in `model` and `vehicle`, and characters and vehicles are kept with `deleted_at` set when they are deleted.
 
 ### Gang
