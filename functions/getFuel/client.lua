@@ -17,6 +17,8 @@ function Functions.getFuel(veh)
         fuel = exports["Renewed-Fuel"]:GetFuel(veh)
     elseif (FuelSystem == "LyreFuel") then
         fuel = exports["lyre_fuel"]:GetFuel(veh)
+    elseif (FuelSystem == "PSFuel") then
+        fuel = exports["ps-fuel"]:GetFuel(veh)
     else
         fuel = GetVehicleFuelLevel(veh)
     end

@@ -7,6 +7,7 @@ function Functions.setFuel(veh, amount)
     if (FuelSystem == "LCFuel") then return exports["lc_fuel"]:SetFuel(veh, amount) end
     if (FuelSystem == "RcoreFuel") then return exports["rcore_fuel"]:SetVehicleFuel(veh, amount) end
     if (FuelSystem == "LyreFuel") then return exports["lyre_fuel"]:SetFuel(veh, amount) end
+    if (FuelSystem == "PSFuel") then return exports["ps-fuel"]:SetFuel(veh, amount) end
 
     -- Requires obtaining the fuel type
     if (FuelSystem == "Renewed-Fuel") then

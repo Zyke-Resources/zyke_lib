@@ -13,6 +13,7 @@ local systems = {
     {fileName = "rcore_fuel", variable = "RcoreFuel"},
     {fileName = "Renewed-Fuel", variable = "Renewed-Fuel"},
     {fileName = "lyre_fuel", variable = "LyreFuel"},
+    {fileName = "ps-fuel", variable = "PSFuel"},
 }
 
 if (override ~= "auto") then
