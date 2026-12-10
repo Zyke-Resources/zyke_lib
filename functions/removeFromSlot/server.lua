@@ -13,15 +13,29 @@ local function getSlotAmount(plyId, item, slot)
     return slotItem.amount
 end
 
+-- For a call without a slot and for an inventory without slots, where the first matching items are taken instead
+---@param plyId PlayerId | string
+---@param item string
+---@param amount integer
+---@return boolean removed
+local function removeByName(plyId, item, amount)
+    if (type(plyId) == "string") then return false end
+    if (not Functions.hasItem(plyId, item, amount)) then return false end
+
+    return Functions.removeItem(plyId, item, amount)
+end
+
 ---@param plyId PlayerId | string @ Player or container inventory identifier
 ---@param item string
 ---@param amount integer
----@param slot integer
+---@param slot? integer @ Without one, or on an inventory without slots, the first matching items are taken
 ---@return boolean removed
 ---@return string? reason
 function Functions.removeFromSlot(plyId, item, amount, slot)
     local _, itemName = Functions.getItem(item)
     item = itemName or item
+
+    if (not slot) then return removeByName(plyId, item, amount) end
 
     if (Inventory == "OX") then
         -- Returns true, or false with ox_inventory's reason such as no_item_in_slot
@@ -88,7 +102,7 @@ function Functions.removeFromSlot(plyId, item, amount, slot)
         return exports["kora_core"]:removeItem(plyId, item, amount, slot) == true
     end
 
-    error("Your inventory does not support this function.")
+    return removeByName(plyId, item, amount)
 end
 
 return Functions.removeFromSlot
