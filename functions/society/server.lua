@@ -197,7 +197,11 @@ function Functions.society.ensure(name, label)
         -- during boot it inserts an account that already exists and errors on the duplicate key
         if (MySQL.scalar.await("SELECT 1 FROM `bank_accounts_new` WHERE `id` = ?", {name})) then return true, false end
 
-        local created = exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0) ~= nil
+        -- It raises on a new account although it writes the row, and then drops the account until its next start
+        local called, account = pcall(function()
+            return exports["Renewed-Banking"]:CreateJobAccount({name = name, label = label}, 0)
+        end)
+        local created = called and account ~= nil
 
         return created, created
     elseif (BankingSystem == "KORA_BANKING") then
