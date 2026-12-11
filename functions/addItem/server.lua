@@ -30,7 +30,8 @@ function Functions.addItem(player, item, amount, metadata)
         if (Inventory == "TGIANN") then items[i].metadata = getTgiannInfo(items[i].metadata) end
 
         if (Inventory == "CODEM") then
-            exports["codem-inventory"]:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata)
+            -- True when added, as CodeM's own es_extended passes it on from addInventoryItem
+            if (not exports["codem-inventory"]:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata)) then return false end
         elseif (Inventory == "ONE") then
             local success = exports["one_inventory"]:AddItem(Functions.getPlayerId(player), items[i].name, items[i].amount, items[i].metadata)
             if (not success) then return false end
@@ -40,7 +41,8 @@ function Functions.addItem(player, item, amount, metadata)
             -- False with a reason when it does not fit, nothing is added then
             if (exports["kora_inventory"]:addItem(Functions.getPlayerId(player), items[i].name, items[i].amount, nil, items[i].metadata) ~= true) then return false end
         elseif (Framework == "ESX") then
-            player.addInventoryItem(items[i].name, items[i].amount, items[i].metadata)
+            -- ox_inventory under ESX answers false when it does not fit, older ESX answers nothing and ESX alone adds past its weight limit
+            if (player.addInventoryItem(items[i].name, items[i].amount, items[i].metadata) == false) then return false end
         elseif (Framework == "QB") then
             -- False when the inventory refuses it, such as when it is full
             if (not player.Functions.AddItem(items[i].name, items[i].amount, nil, items[i].metadata)) then return false end
