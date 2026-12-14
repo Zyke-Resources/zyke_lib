@@ -1008,6 +1008,27 @@ local function collectSpot(collected, registration, spot, pedCoords)
     table.insert(point.entries, index, {registration = registration, spot = spot, branches = branches})
 end
 
+-- An interaction at coords or on one entity is its own spot, so one too far away to be marked is known before
+-- anything of it is read. Most of a resource's interactions are, which keeps a refresh from asking each of them
+-- whether it is enabled
+---@param registration InteractionRegistration
+---@param pedCoords vector3
+---@return boolean inSight @ Always true for a scope, spots of its own or a bone, whose place is only known once read
+local function isInSight(registration, pedCoords)
+    if (registration.scope or registration.spots) then return true end
+
+    local coords, slack = registration.coords, 0.0
+
+    if (not coords) then
+        if (not registration.entity or registration.bone) then return true end
+
+        -- The spot is the offset's length from the entity at most, whichever way the entity faces
+        coords, slack = GetEntityCoords(registration.entity), #(registration.offset or zeroOffset)
+    end
+
+    return #(coords - pedCoords) - slack <= math.max(registration.showDistance or settings.showDistance, registration.reach)
+end
+
 ---@param system string @ Only the interactions shown through this system
 ---@return InteractionPoint[] collected @ A point in reach with nothing to offer is left out
 local function collectPoints(system)
@@ -1015,7 +1036,7 @@ local function collectPoints(system)
     local ordered = {}
 
     for _, registration in pairs(registrations) do
-        if (registration.system == system) then ordered[#ordered + 1] = registration end
+        if (registration.system == system and isInSight(registration, pedCoords)) then ordered[#ordered + 1] = registration end
     end
 
     table.sort(ordered, function(a, b) return a.sequence < b.sequence end)
