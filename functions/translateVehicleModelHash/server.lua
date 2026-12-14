@@ -21,11 +21,17 @@ return {
         return modelHashes
     end,
 
-    -- Uses getCachedValue export which auto-refetches if key not found
-    get = function(_, modelHash)
+    -- A hash keeps its model, so only one the local copy lacks goes to the getCachedValue export, which re-fetches
+    get = function(cache, modelHash)
         modelHash = tonumber(modelHash)
         if (not modelHash) then return nil end
 
-        return exports.zyke_lib:getCachedValue("translateVehicleModelHash", modelHash)
+        local model = cache[modelHash]
+        if (model ~= nil) then return model end
+
+        model = exports.zyke_lib:getCachedValue("translateVehicleModelHash", modelHash)
+        cache[modelHash] = model
+
+        return model
     end
 }

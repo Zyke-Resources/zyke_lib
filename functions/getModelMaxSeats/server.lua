@@ -21,12 +21,18 @@ return {
         return maxSeats
     end,
 
-    -- Uses getCachedValue export which auto-refetches if key not found
-    get = function(_, model)
+    -- A model keeps its seats, so only one the local copy lacks goes to the getCachedValue export, which re-fetches
+    get = function(cache, model)
         -- Convert string model names to hashes since the cache uses hashes as keys
         -- Use tonumber first to handle string hashes like "418536135"
         model = tonumber(model) or joaat(model)
 
-        return exports.zyke_lib:getCachedValue("getModelMaxSeats", model)
+        local maxSeats = cache[model]
+        if (maxSeats ~= nil) then return maxSeats end
+
+        maxSeats = exports.zyke_lib:getCachedValue("getModelMaxSeats", model)
+        cache[model] = maxSeats
+
+        return maxSeats
     end
 }

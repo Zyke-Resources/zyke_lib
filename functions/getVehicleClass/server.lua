@@ -26,6 +26,13 @@ return {
         -- Use tonumber first to handle string hashes like "418536135"
         model = tonumber(model) or joaat(model)
 
-        return exports["zyke_lib"]:getCachedValue("getVehicleClass", model)
+        -- A model keeps its class, so only one the local copy lacks is asked for, which fetches the models again
+        local class = cache[model]
+        if (class ~= nil) then return class end
+
+        class = exports["zyke_lib"]:getCachedValue("getVehicleClass", model)
+        cache[model] = class
+
+        return class
     end,
 }

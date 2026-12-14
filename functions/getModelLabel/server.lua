@@ -21,12 +21,18 @@ return {
         return modelLabels
     end,
 
-    -- Uses getCachedValue export which auto-refetches if key not found
-    get = function(_, model)
+    -- A model keeps its label, so only one the local copy lacks goes to the getCachedValue export, which re-fetches
+    get = function(cache, model)
         -- Convert string model names to hashes since the cache uses hashes as keys
         -- Use tonumber first to handle string hashes like "418536135"
         model = tonumber(model) or joaat(model)
 
-        return exports.zyke_lib:getCachedValue("getModelLabel", model)
+        local label = cache[model]
+        if (label ~= nil) then return label end
+
+        label = exports.zyke_lib:getCachedValue("getModelLabel", model)
+        cache[model] = label
+
+        return label
     end
 }

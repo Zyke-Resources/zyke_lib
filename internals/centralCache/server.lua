@@ -24,7 +24,9 @@ end
 -- Make RegisterCachedFunction available globally for the loader
 _G.RegisterCachedFunction = RegisterCachedFunction
 
-exports("getCachedData", function(name)
+---@param name string @ Function name, ex. "getVehicleClass"
+---@return table? cache
+local function getCachedData(name)
     local entry = registry[name]
 
     if (not entry) then return nil end
@@ -52,7 +54,9 @@ exports("getCachedData", function(name)
     entry.promise = nil -- Clear the promise so future invalidations can work
 
     return entry.cache
-end)
+end
+
+exports("getCachedData", getCachedData)
 
 -- Invalidate the cache for a function, triggering a re-fetch on next getCachedData call
 -- Only invalidates if we have cached data and aren't currently fetching
@@ -80,13 +84,14 @@ exports("invalidateCache", invalidateCache)
 ---@param key any @ The key to lookup in the cached table
 ---@return any | nil @ The value if found, nil otherwise
 exports("getCachedValue", function(name, key)
-    local cache = exports.zyke_lib:getCachedData(name)
+    -- Read here, the export would copy the whole table for one value
+    local cache = getCachedData(name)
 
     if (cache and cache[key] ~= nil) then return cache[key] end
 
     -- Not found, try invalidating and re-fetching
     if (invalidateCache(name)) then
-        cache = exports.zyke_lib:getCachedData(name)
+        cache = getCachedData(name)
         if (cache and cache[key] ~= nil) then
             return cache[key]
         end
