@@ -264,7 +264,7 @@ sd-phone answers with its airplane mode and its cell signal, which counts the Wi
 
 ## Support
 
-Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, yseries and the current qs-smartphone (official docs, checked 2026-12-08), and on kora_phone (see below). yseries documents no return value, so it always answers `true`. The data check (`Z.hasPhoneData`) works on sd-phone and lb-phone. Every other phone answers `false, "unsupported"`.
+Apps (`Z.registerPhoneApp`) work on sd-phone (local source, 1.0.5), lb-phone, yseries and the current qs-smartphone (official docs, checked 2026-12-16), and on kora_phone (see below). yseries documents no return value, so it always answers `true`. qs-smartphone refuses an app without a category, so its apps go in `Utilities`, the only category its docs name. The data check (`Z.hasPhoneData`) works on sd-phone and lb-phone. Every other phone answers `false, "unsupported"`.
 
 | Phone | Number | Offline number | Owner lookup | Texts | Hears texts | Gallery | Source |
 |---|---|---|---|---|---|---|---|

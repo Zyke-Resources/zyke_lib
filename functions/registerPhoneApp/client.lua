@@ -59,12 +59,14 @@ local adds = {
 
         return true
     end,
+    -- Refuses an app without a category ("missing_category"), Utilities is the only one its docs name
     ["qs-smartphone"] = function(app)
         if (added[app.id]) then exports["qs-smartphone"]:removeCustomApp(app.id) end
 
         return exports["qs-smartphone"]:addCustomApp({
             id = app.id,
             label = app.name,
+            category = "Utilities",
             description = app.description,
             creator = app.developer,
             icon = app.icon,
