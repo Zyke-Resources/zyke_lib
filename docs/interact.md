@@ -160,6 +160,9 @@ A spot is one place on the entity, or in the world, where options are offered.
 | `exactShowDistance` | The show distance is held as given, where a system would mark the spot from a little past its reach |
 | `rooms` | Room indexes of the spot's interior that count as one room, for a system that hides spots in other rooms |
 | `always` | Used with the interact key without aiming at it, where a system judges aim. For the one thing a player can do right now, such as standing up from a seat |
+| `title` | Names what the options are for, above several of them, where a system can |
+| `note` | `{label, hint, distance}`: text beside the point while the player is within `distance` (2.5 m) but not aiming at it, where a system can. Only the nearest point with one shows it |
+| `attention` | Marks the point as needing the player, such as something that has run out, where a system can |
 | `options` | Ids of the top-level options offered here. All of them when omitted |
 | `data` | Anything; handed to the option functions as `ctx.data` |
 
@@ -175,6 +178,9 @@ Target menus have no spots: they list an option when the player is in reach of a
 | `hint` | Smaller line under the label, for systems that show one. A string, or a function `(ctx)` like the label |
 | `canInteract` | Function `(ctx)`; the option is hidden while it returns false. Must not yield |
 | `onSelect` | Function `(ctx)`; may yield. Return `false` when the action was refused, which shakes the point where a system can |
+| `meter` | `{value, colour}`: a level bar in front of the hint, `value` from 0 to 1 and `colour` a CSS colour, where a system can. Add the interaction again when the level changes |
+| `attention` | The hint stands out, where a system can |
+| `disabled` | Listed dimmed and refused where a system can, otherwise hidden. Let the hint say why |
 | `options` | Options that open as a submenu. Listed with the parent's label where a system has no menus |
 | `extras` | Raw option fields for one system, keyed `"ox_target"`, `"qb-target"`, `"kora_target"` or `"sleepless_interact"` |
 

@@ -19,6 +19,9 @@ Functions.interact = {}
 ---@field hint? string | fun(ctx: InteractionContext): string? @ Smaller line under the label, for systems that show one
 ---@field canInteract? fun(ctx: InteractionContext): boolean? @ Hidden while it returns false
 ---@field onSelect? fun(ctx: InteractionContext): boolean? @ May yield. Returning false says the action was refused, which shakes the point where a system can
+---@field meter? InterestPointMeter @ A level bar in front of the hint, where a system can
+---@field attention? boolean @ The hint stands out, such as for something that has run out, where a system can
+---@field disabled? boolean @ Listed dimmed and refused where a system can, otherwise hidden. For an option whose hint says why it can not be used
 ---@field options? InteractionOption[] @ Opens as a submenu, listed with its parent's label where a system has no menus
 ---@field extras? table<string, table> @ Raw option fields by system: "ox_target", "qb-target", "kora_target" or "sleepless_interact"
 
@@ -35,6 +38,9 @@ Functions.interact = {}
 ---@field rooms? integer[] @ Room indexes of the spot's interior that count as one room, for a system that hides spots in other rooms
 ---@field always? boolean @ Used with the interact key without aiming at it, where a system judges aim. For the one thing a player can do, such as standing up from a seat
 ---@field options? string[] @ Ids of the top-level options offered here, all of them when omitted
+---@field title? string @ Names what the options are for, above several of them, where a system can
+---@field note? InterestPointNote @ Text beside the point while the player is near but not aiming at it, where a system can
+---@field attention? boolean @ Marks the point as needing the player, where a system can
 ---@field data? any
 
 ---@class InteractionZone
@@ -98,6 +104,9 @@ Functions.interact = {}
 ---@field rooms? integer[]
 ---@field always? boolean
 ---@field allowed? table<string, true>
+---@field title? string
+---@field note? InterestPointNote
+---@field attention? boolean
 ---@field data? any
 
 ---@class InteractionBranch
@@ -124,6 +133,9 @@ Functions.interact = {}
 ---@field always? boolean
 ---@field ignoreRooms? boolean
 ---@field inReach boolean
+---@field title? string
+---@field note? InterestPointNote
+---@field attention? boolean
 ---@field entries InteractionEntry[]
 
 ---@class InteractionBackend
@@ -190,6 +202,9 @@ local function createNodes(regId, options, byName, parent)
             canInteract = option.canInteract,
             onSelect = option.onSelect,
             extras = option.extras,
+            meter = option.meter,
+            attention = option.attention,
+            disabled = option.disabled,
         }
 
         byName[name] = node
@@ -248,6 +263,9 @@ local function resolveSpot(registration, raw, entity, index)
         rooms = raw.rooms,
         always = raw.always,
         allowed = allowed,
+        title = raw.title,
+        note = raw.note,
+        attention = raw.attention,
         data = data,
     }
 end
@@ -385,6 +403,8 @@ end
 local function selectNode(registration, spot, node, key, aimedAt)
     if (selecting or not node.onSelect) then return end
     if (spot.entity and not DoesEntityExist(spot.entity)) then return end
+
+    if (node.disabled) then return shakePoint(key) end
 
     local ctx = createContext(registration, spot, node, GetEntityCoords(PlayerPedId()))
 
@@ -567,6 +587,7 @@ end
 ---@return fun(entity?: integer, distance?: number, coords?: vector3 | table): boolean canInteract
 local function createTargetCheck(registration, node)
     return function(entity, distance, coords)
+        if (node.disabled) then return false end
         if (settings.canOffer and not settings.canOffer()) then return false end
         if (registration.enabled and not registration.enabled()) then return false end
 
@@ -985,6 +1006,11 @@ local function collectSpot(collected, registration, spot, pedCoords)
         collected[#collected + 1] = point
     end
 
+    -- Points that share a place show the first of each
+    point.title = point.title or spot.title
+    point.note = point.note or spot.note
+    point.attention = point.attention or spot.attention
+
     -- Out of reach every option is kept unchecked, the point is then only marked
     local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), inReach)
 
@@ -1091,6 +1117,9 @@ local function createPointRows(branches, rows)
             id = branch.node.name,
             label = branch.label,
             hint = branch.hint,
+            meter = branch.node.meter,
+            attention = branch.node.attention,
+            disabled = branch.node.disabled,
             options = branch.options and createPointRows(branch.options, {}) or nil,
         }
     end
@@ -1105,7 +1134,7 @@ backends.points = {
 
         for i = 1, #shown do
             local point = shown[i]
-            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms}
+            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms, title = point.title, note = point.note, attention = point.attention}
 
             if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
 
@@ -1226,6 +1255,7 @@ local function addSleeplessPoint(point)
 
         for j = 1, #leaves do
             local node = leaves[j].node
+            if (node.disabled) then goto continue end
 
             names[#names + 1] = node.name
             parts[#parts + 1] = ("%s\0%s"):format(node.name, leaves[j].label)
@@ -1243,6 +1273,8 @@ local function addSleeplessPoint(point)
                     selectPoint(point.key, node.name)
                 end,
             }, node.extras and node.extras["sleepless_interact"])
+
+            ::continue::
         end
     end
 
