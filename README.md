@@ -381,6 +381,20 @@ Supported: ps-dispatch, cd_dispatch3d, cd_dispatch, qs-dispatch, rcore_dispatch,
 
 Other `reason` values: `doorlockUnavailable` (no door lock started), `invalidDoor`, `databaseUnavailable`, `doorNotAdded`, `doorNotFound`, `doorNotChanged` and `noPlayers`.
 
+## Polygon Zones
+
+`Z.polyzone.create(points, options?)` makes a polygon zone with an optional height range. It tells whether a point is inside, calls back when the player enters or leaves, and can draw itself while you build it. It needs no other zone resource.
+
+```lua
+local zone = Z.polyzone.create(points, {minZ = 28.0, maxZ = 32.0})
+
+zone:onPlayerInOut(function(isInside)
+    print(isInside and "entered" or "left")
+end)
+```
+
+See [docs/polyzone.md](docs/polyzone.md) for every function and option, and for moving a resource over from PolyZone.
+
 ## Mission Tracker
 
 `Z.missionTracker.*` shows a resource's missions on screen: a title, an optional countdown and the steps, each `done`, `current`, `pending` or `failed`. It runs on the client. zyke_lib draws each mission as a card of its own, in one column with the missions of every resource, in the order they were first shown, so a player on a job and a robbery at once sees both without them overlapping. They hide while the pause menu is open, and a resource's missions are removed when it stops.
