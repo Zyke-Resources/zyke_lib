@@ -219,7 +219,7 @@ end
 local function convertConvarList(name, value, default)
     local list = {}
     for item in value:gmatch("[^,]+") do
-        item = item:match("^%s*(.-)%s*$")
+        local item = item:match("^%s*(.-)%s*$")
 
         if (item ~= "") then
             local converted = convertConvarValue(item, default[1] or "")
