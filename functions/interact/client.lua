@@ -1011,8 +1011,8 @@ local function collectSpot(collected, registration, spot, pedCoords)
     point.note = point.note or spot.note
     point.attention = point.attention or spot.attention
 
-    -- Out of reach every option is kept unchecked, the point is then only marked
-    local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), inReach)
+    -- Checked out of reach too, so a ring is only marked where walking over to it offers something
+    local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), true)
 
     if (inReach and not point.inReach) then point.inReach, point.entries, point.always = true, {}, false end
     if (inReach ~= point.inReach or #branches == 0) then return end
