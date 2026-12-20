@@ -17,6 +17,10 @@ Functions.keybinds = {}
 ---@field text string
 ---@field danger? boolean @ Shown in red
 
+---@class KeybindMarks @ A mark for each thing there is, such as the bites of a burger
+---@field left integer @ How many of them are lit
+---@field total integer @ Above 12 a mark stands for more than one
+
 ---@class KeybindBarItem
 ---@field label string
 ---@field image? string @ An nui:// path to its inventory icon
@@ -29,6 +33,7 @@ Functions.keybinds = {}
 ---@class KeybindOptions
 ---@field title? string
 ---@field detail? string | KeybindDetail @ Shown beside the title, such as a distance
+---@field marks? KeybindMarks @ At the end of the title's row
 ---@field warning? string @ Why what the panel is about can not be done, floating above it
 ---@field hint? string @ What to do next, floating above it; a warning takes its place
 ---@field position? "bottom-left" | "bottom-center" | "bottom-right" | "center-left" @ Defaults to "bottom-center"; center-left stands halfway down the left edge, clear of the HUDs in the corner
@@ -39,6 +44,7 @@ Functions.keybinds = {}
 ---@field items {label: string, keys: string[]}[]
 ---@field title? string
 ---@field detail? KeybindDetail
+---@field marks? KeybindMarks
 ---@field warning? string
 ---@field hint? string
 ---@field position string
@@ -118,7 +124,7 @@ local function send(items)
 
     local detail = type(options.detail) == "string" and {text = options.detail} or options.detail
     local bar = options.bar and {items = options.bar.items, selected = (options.bar.selected or 0) - 1}
-    local data = {items = buttons, title = options.title, detail = detail, warning = options.warning, hint = options.hint, position = options.position or "bottom-center", bar = bar, maxWidth = options.maxWidth}
+    local data = {items = buttons, title = options.title, detail = detail, marks = options.marks, warning = options.warning, hint = options.hint, position = options.position or "bottom-center", bar = bar, maxWidth = options.maxWidth}
     local encoded = json.encode(data)
     if (encoded == panel.json) then return end
 

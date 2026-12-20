@@ -70,6 +70,7 @@
 }
 
 .keybinds-panel {
+	max-width: 100%;
 	display: flex;
 	flex-direction: column;
 	background: rgba(14, 15, 18, 0.94);
@@ -133,12 +134,25 @@
 	white-space: nowrap;
 }
 
+/* The line is taller than the text, so cutting a long name short does not cut its accents off. An even number of whole
+   pixels keeps the text centred: the game rounds a fraction up and the title sits too high */
 .keybinds-title {
+	min-width: 0;
+	overflow: hidden;
 	color: rgb(255, 255, 255);
 	font-size: 18px;
 	font-weight: 700;
 	letter-spacing: 0.02em;
+	line-height: 24px;
+	text-overflow: ellipsis;
 	text-transform: uppercase;
+}
+
+.keybinds-header-end {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 14px;
 }
 
 .keybinds-detail {
@@ -149,10 +163,30 @@
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
+	font-variant-numeric: tabular-nums;
 }
 
 .keybinds-detail-danger {
 	color: rgb(255, 138, 138);
+}
+
+.keybinds-marks {
+	max-width: 160px;
+	display: flex;
+	gap: 3px;
+}
+
+.keybinds-mark {
+	flex: 0 1 18px;
+	width: 18px;
+	height: 6px;
+	background: rgb(255, 255, 255);
+	opacity: 0.2;
+	transition: opacity 0.25s ease-out;
+}
+
+.keybinds-mark-lit {
+	opacity: 1;
 }
 
 .keybinds-body {

@@ -18,6 +18,12 @@ export interface KeybindBar {
 	selected: number;
 }
 
+export interface KeybindMarksData {
+	// How many of them are lit
+	left: number;
+	total: number;
+}
+
 export type KeybindPosition = "bottom-left" | "bottom-center" | "bottom-right" | "center-left";
 
 export interface KeybindPanelData {
@@ -25,6 +31,8 @@ export interface KeybindPanelData {
 	title?: string;
 	// Shown beside the title, in red when danger is set
 	detail?: { text: string; danger?: boolean };
+	// One for each thing there is, at the end of the title's row
+	marks?: KeybindMarksData;
 	// Why what the panel is about can not be done, floating above it
 	warning?: string;
 	// What to do next, floating above it; a warning takes its place

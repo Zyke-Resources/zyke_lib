@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import ItemBar from "./ItemBar";
 import KeybindItem from "./KeybindItem";
+import KeybindMarks from "./KeybindMarks";
 import type { KeybindPanelData } from "./types";
 
 interface KeybindPanelProps {
@@ -46,10 +47,15 @@ const KeybindPanel = forwardRef<HTMLDivElement, KeybindPanelProps>(({ data }, re
 				{data.title && (
 					<div className="keybinds-header">
 						<span className="keybinds-title">{data.title}</span>
-						{data.detail && (
-							<span className={data.detail.danger ? "keybinds-detail keybinds-detail-danger" : "keybinds-detail"}>
-								{data.detail.text}
-							</span>
+						{(data.detail || data.marks) && (
+							<div className="keybinds-header-end">
+								{data.detail && (
+									<span className={data.detail.danger ? "keybinds-detail keybinds-detail-danger" : "keybinds-detail"}>
+										{data.detail.text}
+									</span>
+								)}
+								{data.marks && <KeybindMarks left={data.marks.left} total={data.marks.total} />}
+							</div>
 						)}
 					</div>
 				)}
