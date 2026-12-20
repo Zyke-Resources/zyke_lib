@@ -27,6 +27,7 @@ Functions.interact = {}
 
 ---@class InteractionSpot
 ---@field id? string @ Stable within the interaction, defaults to its index
+---@field entity? integer @ What the spot is on, for an interaction without an entity or scope of its own, so it follows it and a system that hides points by kind knows what it is on
 ---@field offset? vector3 @ Entity-local metres, from the bone when one is given
 ---@field bone? string | integer @ Bone name or index
 ---@field coords? vector3 @ World position, taken as is
@@ -132,6 +133,7 @@ Functions.interact = {}
 ---@field rooms? integer[]
 ---@field always? boolean
 ---@field ignoreRooms? boolean
+---@field held? boolean @ Every spot merged into it only shows while zyke_target's target key is held
 ---@field inReach boolean
 ---@field title? string
 ---@field note? InterestPointNote
@@ -156,9 +158,48 @@ local settings = {
     style = "auto",
     refreshMs = 300,
     idleMs = 1000,
-    showDistance = tonumber(LibConfig.interestPointShowDistance) or 10.0,
     mergeDistance = 0.3,
 }
+
+-- zyke_target's own show distance, read once it runs
+---@type number?
+local targetShowDistance
+
+-- Metres spots are offered from: the resource's own setting, or the one zyke_target draws the points with
+---@return number showDistance
+local function getShowDistance()
+    if (settings.showDistance) then return settings.showDistance end
+    if (not targetShowDistance and GetResourceState("zyke_target") == "started") then targetShowDistance = exports["zyke_target"]:getShowDistance() end
+
+    return targetShowDistance or 10.0
+end
+
+-- zyke_target's holdToShow setting, read once it runs
+---@type table<string, boolean>?
+local holdKinds
+
+-- A restarted zyke_target may draw with other settings
+---@param resourceName string
+AddEventHandler("onClientResourceStart", function(resourceName)
+    if (resourceName == "zyke_target") then targetShowDistance, holdKinds = nil, nil end
+end)
+
+-- Whether zyke_target only shows this spot while its target key is held: by the kind of thing it sits on, or because
+-- the interaction asks for the target style
+---@param registration InteractionRegistration
+---@param entity? integer
+---@return boolean held
+local function isHeld(registration, entity)
+    if (not holdKinds and GetResourceState("zyke_target") == "started") then holdKinds = exports["zyke_target"]:getHoldToShow() end
+    if (not holdKinds) then return false end
+    if (holdKinds.targetStyle and (registration.style or settings.style) == "target") then return true end
+    if (not entity) then return holdKinds.places == true end
+
+    local entityType = GetEntityType(entity)
+    if (entityType == 1) then return holdKinds[IsPedAPlayer(entity) and "players" or "peds"] == true end
+
+    return holdKinds[entityType == 2 and "vehicles" or "objects"] == true
+end
 
 local zeroOffset = vector3(0.0, 0.0, 0.0)
 local defaultReach = 2.0
@@ -222,6 +263,8 @@ end
 ---@param index integer
 ---@return ResolvedSpot? spot
 local function resolveSpot(registration, raw, entity, index)
+    if (not entity and raw ~= registration and raw.entity and DoesEntityExist(raw.entity)) then entity = raw.entity end
+
     local coords = raw.coords
 
     if (not coords and entity) then
@@ -466,7 +509,7 @@ local function getCandidates(registration, pedCoords)
     local now = GetGameTimer()
     if (registration.scanned and now - registration.scannedAt < scanMs) then return registration.scanned end
 
-    local radius = (registration.showDistance or settings.showDistance) + scanPadding
+    local radius = (registration.showDistance or getShowDistance()) + scanPadding
     local ownPed = PlayerPedId()
     local entities = {}
 
@@ -974,7 +1017,7 @@ backends.target = {
 ---@param pedCoords vector3
 local function collectSpot(collected, registration, spot, pedCoords)
     local distance = #(spot.coords - pedCoords)
-    if (distance > math.max(spot.showDistance or settings.showDistance, spot.reach)) then return end
+    if (distance > math.max(spot.showDistance or getShowDistance(), spot.reach)) then return end
 
     local inReach = (spot.flat and #(spot.coords.xy - pedCoords.xy) or distance) <= spot.reach
     local point
@@ -1006,6 +1049,7 @@ local function collectSpot(collected, registration, spot, pedCoords)
         collected[#collected + 1] = point
     end
 
+    point.held = point.held ~= false and isHeld(registration, spot.entity)
     -- Points that share a place show the first of each
     point.title = point.title or spot.title
     point.note = point.note or spot.note
@@ -1052,7 +1096,7 @@ local function isInSight(registration, pedCoords)
         coords, slack = GetEntityCoords(registration.entity), #(registration.offset or zeroOffset)
     end
 
-    return #(coords - pedCoords) - slack <= math.max(registration.showDistance or settings.showDistance, registration.reach)
+    return #(coords - pedCoords) - slack <= math.max(registration.showDistance or getShowDistance(), registration.reach)
 end
 
 ---@param system string @ Only the interactions shown through this system
@@ -1100,7 +1144,7 @@ local function collectPoints(system)
     return shown
 end
 
--- ##### zyke_lib interaction points ##### --
+-- ##### Interaction points, drawn by zyke_target ##### --
 
 -- always holds the spots used without aiming, which only a set without aim shows expanded
 local pointSets = {rooms = "zyke_interact", open = "zyke_interact_open", always = "zyke_interact_always"}
@@ -1134,7 +1178,7 @@ backends.points = {
 
         for i = 1, #shown do
             local point = shown[i]
-            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms, title = point.title, note = point.note, attention = point.attention}
+            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms, held = point.held, title = point.title, note = point.note, attention = point.attention}
 
             if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
 
@@ -1159,7 +1203,8 @@ backends.points = {
 
                 -- Out of reach it is not marked, there is nothing to walk over to
                 set = first and markers.always or nil
-                marker.options, marker.reach = nil, nil
+                -- Used without aiming, such as standing up from a seat, so it never waits for the target key
+                marker.options, marker.reach, marker.held = nil, nil, nil
                 marker.label, marker.hint, marker.active = first and first.label, first and first.hint, true
             end
 
@@ -1167,7 +1212,7 @@ backends.points = {
         end
 
         for kind, id in pairs(pointSets) do
-            -- Each call is an export into zyke_lib, so an empty set is only cleared once
+            -- Each call is an export into zyke_target, so an empty set is only cleared once
             if (#markers[kind] > 0) then
                 Functions.setInterestPoints(id, markers[kind], {aim = kind ~= "always", interact = true, ignoreRooms = kind ~= "rooms", aimRadius = settings.aimRadius})
 
@@ -1326,6 +1371,9 @@ backends.sleepless_interact = {
 
 -- ##### Selecting the system ##### --
 
+-- The resource each target system is reached through
+local targetResources = {OX = "ox_target", QB = "qb-target", KORA = "kora_target"}
+
 ---@param style? "auto" | "point" | "target" @ An interaction's own style, the resource's when omitted
 ---@return "points" | "target" | "sleepless_interact" system
 local function getSystem(style)
@@ -1334,7 +1382,13 @@ local function getSystem(style)
     -- sleepless_interact also answers as a target system, but only places an option where its own exports tell it to
     if (Target and style ~= "point" and InteractionSystem == "TARGET") then return "target" end
     if (InteractionSystem == "SLEEPLESS") then return "sleepless_interact" end
-    if (Target and style == "target") then return "target" end
+
+    -- zyke_target draws the points and stands in for the target system, so it shows every interaction itself
+    if (GetResourceState("zyke_target") == "started") then return "points" end
+
+    -- Without zyke_target nothing draws the points, so the target system shows them where there is one. Only while it
+    -- runs, as a restarting zyke_target leaves ox_target's name answering nothing
+    if (Target and GetResourceState(targetResources[Target]) == "started") then return "target" end
 
     return "points"
 end

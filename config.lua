@@ -36,34 +36,7 @@ return {
     -- Examples: "$%s", "%s kr", "€%s", "%s EUR"
     currencyFormat = "$%s",
 
-    -- Shows a dot in the middle of the screen while you are close to looking at an interest point
-    -- you aim at to interact with, so it is easier to line up
-    interestPointGuide = true,
-
-    -- Interest points inside a building only show, and can only be used, while you are in the same room
-    -- When disabled, they also show through walls from other rooms and from outside
-    interestPointRoomCheck = true,
-
-    -- Metres from you within which an interest point you aim at shows, fading in over the last two metres
-    -- A point always shows a little past the distance it can be used from, and a resource can show its own points further
-    interestPointShowDistance = 10.0,
-
-    -- Works like a target system: interest points stay hidden and can't be used until the key below is held
-    -- When disabled, they always show while you are near them
-    interestPointTargeting = false,
-
-    -- Default key to hold, only used when interestPointTargeting is enabled
-    -- Players can change it for themselves in the GTA key binding settings
-    -- Key names: https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/keyboard/
-    interestPointTargetingKey = "LMENU", -- Left alt
-
-    -- Default key that goes back out of an interest point's submenu, as its back row does
-    -- Players can change it for themselves in the GTA key binding settings
-    interestPointBackKey = "Q",
-
-    -- Default key that uses the interest point you aim at, in every resource that leaves the key to the library
-    -- Players can change it for themselves in the GTA key binding settings
-    interactKey = "E",
+    -- Interaction points are drawn by zyke_target, their settings and keys are in its shared/config.lua
 
     -- The column the missions of every resource stack in, such as a player's jobs and the robbery they are part of
     -- position is "top-left", "top-right", "center-left", "center-right", "bottom-left" or "bottom-right"

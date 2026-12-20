@@ -254,8 +254,6 @@ setr zyke_fuel "none"
 # config.lua: setr zyke_<setting>, a nested setting joins its path with _
 setr zyke_language "sv"
 setr zyke_currencyFormat "%s kr"
-setr zyke_interestPointShowDistance "12.5"
-setr zyke_interestPointTargeting "true"
 setr zyke_playerLanguages "en,sv,de"
 setr zyke_missionTracker_position "top-right"
 setr zyke_missionTracker_offset_x "3.0"

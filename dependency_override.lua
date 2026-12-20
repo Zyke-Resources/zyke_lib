@@ -35,7 +35,7 @@ return {
     inventory = "auto",
 
     -- Your targeting system
-    -- Options: "auto", "kora_target", "ox_target", "qb-target"
+    -- Options: "auto", "zyke_target", "kora_target", "ox_target", "qb-target"
     target = "auto",
 
     ---========================================---
@@ -43,9 +43,9 @@ return {
     --- Set to "none" to skip and use your framework's defaults
     ---========================================---
 
-    -- Interaction system, which shows what players can interact with in the world (set to "none" to always use the
-    -- library's own interaction points)
-    -- "auto" uses sleepless_interact when it is started and the library's own interaction points otherwise
+    -- Interaction system, which shows what players can interact with in the world (set to "none" to always use
+    -- zyke_target's interaction points)
+    -- "auto" uses sleepless_interact when it is started and zyke_target's interaction points otherwise
     -- "target" lists every interaction in the target system above instead
     -- Options: "auto", "none", "target", "sleepless_interact"
     interaction = "auto",

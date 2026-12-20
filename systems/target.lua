@@ -1,7 +1,9 @@
 local awaitSystemStarting, override, awaitAnySystemStarting = ...
 
--- Ahead of qb-target, which kora_target also answers to
+-- zyke_target answers ox_target's exports and starts after zyke_lib, so it is waited for by its own name. kora_target
+-- goes ahead of qb-target, which it also answers to
 local systems = {
+    {fileName = "zyke_target", variable = "OX"},
     {fileName = "kora_target", variable = "KORA"},
     {fileName = "ox_target", variable = "OX"},
     {fileName = "qb-target", variable = "QB"},

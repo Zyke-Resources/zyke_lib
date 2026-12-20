@@ -4,7 +4,7 @@
 
 | System | How it shows |
 | --- | --- |
-| The library's interaction points | A point in the world at each spot, used with the interact key |
+| `zyke_target`'s interaction points | A point in the world at each spot, used with the interact key |
 | `sleepless_interact` | Its own prompt, placed at each spot |
 | `ox_target` / `qb-target` / `kora_target` | The options in the target menu of the entity or zone |
 
@@ -21,18 +21,20 @@ The server picks it in `dependency_override.lua`:
 interaction = "auto",
 ```
 
-- `"auto"`: `sleepless_interact` when it is started, the library's own interaction points otherwise.
-- `"none"`: always the library's own interaction points.
+- `"auto"`: `sleepless_interact` when it is started, `zyke_target`'s interaction points otherwise.
+- `"none"`: always `zyke_target`'s interaction points.
 - `"target"`: every interaction goes to the target system set under `target`.
 - `"sleepless_interact"`: always `sleepless_interact`.
+
+`zyke_target` draws the interaction points. While it runs it also stands in for the target system (it answers `ox_target`, `qtarget` and `qb-target` calls), so every interaction is shown as its points whatever the setting, except on a server that runs `sleepless_interact`. Without `zyke_target`, interactions go to the target system when there is one, and nothing is drawn when there is none.
 
 A resource can hold itself to one kind with `Z.interact.configure({style = ...})`:
 
 - `"auto"` (default): follows the server's choice.
-- `"point"`: never the target menu. Points are drawn by the library, or by `sleepless_interact` when the server uses it.
+- `"point"`: never the target menu while `zyke_target` runs. Points are drawn by `zyke_target`, or by `sleepless_interact` when the server uses it.
 - `"target"`: the target menu, when a target system is running. A server that runs `sleepless_interact` still gets its prompts, as it stands in for the target system there.
 
-The interact key is one key for every resource: `interactKey` in `config.lua` (default `E`). Players rebind it under FiveM's key bindings.
+The interact key is one key for every resource: `interact` under `Config.Keys` in `zyke_target`'s `shared/config.lua` (default `E`). Players rebind it under FiveM's key bindings.
 
 ## Quick Start
 
@@ -201,4 +203,4 @@ Both functions get one context table:
 
 `Z.target.addEntity`, `addBox`, `addModel`, `addGlobalVehicle`, `addGlobalPlayer` and `remove` are deprecated. They keep working as before, so resources and custom work written against them do not break, but they only reach target systems. New code uses `Z.interact`.
 
-`Z.setInterestPoints` stays for points a resource draws itself, such as markers with no action. For anything a player uses, declare it with `Z.interact`, which draws those points and serves the other systems too.
+`Z.setInterestPoints` stays for points a resource draws itself, such as markers with no action. zyke_target draws them, so it must be started. For anything a player uses, declare it with `Z.interact`, which draws those points and serves the other systems too.

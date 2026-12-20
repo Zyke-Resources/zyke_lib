@@ -1,6 +1,6 @@
 local awaitSystemStarting, override, awaitAnySystemStarting = ...
 
--- Left unset, interactions show as the library's own interaction points
+-- Left unset, interactions show as zyke_target's interaction points
 if (override == "none") then
     Functions.debug.internal("^2Interaction system override set to 'none', using interaction points^7")
 
