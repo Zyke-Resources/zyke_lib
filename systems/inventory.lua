@@ -44,6 +44,28 @@ else
     end
 end
 
+-- Some inventories and frameworks list items without a label, which resources sort and show, so the name stands in for it
+---@param key string | integer @ The item's key in the item list
+---@param item? table
+local function fillLabel(key, item)
+    if (type(item) ~= "table") then return end
+    if (type(item.label) == "string" and item.label ~= "") then return end
+
+    item.label = item.name or tostring(key)
+end
+
+---@param items? table
+---@return table? items
+local function fillLabels(items)
+    if (type(items) ~= "table") then return items end
+
+    for key, item in pairs(items) do
+        fillLabel(key, item)
+    end
+
+    return items
+end
+
 ---@return table? items
 local function fetchItems()
     local items = {}
@@ -90,7 +112,7 @@ local function fetchItems()
         end
     end
 
-    return items
+    return fillLabels(items)
 end
 
 -- See systems/framework.lua for more info on why we're doing this
@@ -156,6 +178,8 @@ local function onKoraRegistryChange(name, action, key, record)
     if (Framework ~= "KORA" or (Inventory ~= "DEFAULT" and Inventory ~= "KORA") or type(Items) ~= "table") then return end
     if (name ~= "items" and name ~= "weapons") then return end
 
+    if (action ~= "remove") then fillLabel(key, record) end
+
     Items[key] = action ~= "remove" and record or nil
 end
 
@@ -168,5 +192,5 @@ end
 AddEventHandler("one_inventory:onDefinitionsUpdated", function()
     if (Inventory ~= "ONE") then return end
 
-    Items = exports["one_inventory"]:GetAllItemDefinitions()
+    Items = fillLabels(exports["one_inventory"]:GetAllItemDefinitions())
 end)

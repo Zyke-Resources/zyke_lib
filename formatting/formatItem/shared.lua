@@ -33,6 +33,18 @@ local function getTgiannMetadata(name, info)
     return metadata
 end
 
+-- A slot can carry no label when its item was registered without one, the item list then has the name filled in for it
+---@param name? string
+---@param label any
+---@return string? label
+local function getLabel(name, label)
+    if (type(label) == "string" and label ~= "") then return label end
+
+    local definition = name and Items and Items[name]
+
+    return definition and definition.label or name
+end
+
 ---@param item? table
 ---@return Item? formatted
 function Formatting.formatItem(item)
@@ -42,7 +54,7 @@ function Formatting.formatItem(item)
     if Inventory == "TGIANN" then
         formatted = {
             name = item.name or item.item,
-            label = item.label,
+            label = getLabel(item.name or item.item, item.label),
             amount = item.amount or item.count or item.value or 1,
             weight = item.weight,
             info = item.info or {},
@@ -52,7 +64,7 @@ function Formatting.formatItem(item)
     else
         formatted = {
             name = item.name or item.item,
-            label = item.label,
+            label = getLabel(item.name or item.item, item.label),
             amount = item.amount or item.count or item.value or 1,
             weight = item.weight,
             metadata = item.metadata or item.info,
