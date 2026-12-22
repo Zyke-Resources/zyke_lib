@@ -334,6 +334,17 @@ end)
 - A language the resource has no locale file for shows the server language, and a key a locale file lacks shows the English text.
 - A translation whose placeholders do not format falls back to the English text and warns once in the console. It no longer breaks the code that asked for it.
 
+## Jobs
+
+A boss menu hires, fires and promotes with these. Both run on the server and wait for the database at most 30 seconds. The calling resource must load `@oxmysql/lib/MySQL.lua`.
+
+| Method | Purpose |
+|---|---|
+| `Z.setJob(player, jobName, grade)` | Sets the framework job of an online player or an offline character (by identifier), returns whether it is set. A job, grade or character that does not exist answers `false` and changes nothing |
+| `Z.getEmployees(jobName)` | Lists every character saved with the job, or one of an array of jobs, as `{identifier, name, job, grade}`. Online players are included with their saved job, which can be behind the one they have now. `nil` when the database did not answer |
+
+Grades count from 0 on every framework, as `Z.getJob` gives them. On Qbox the primary job is set and listed; whether `Z.setJob` takes the old job away or keeps it as a second one is its `qbx:setjob_replaces` setting.
+
 ## Dispatch
 
 `Z.sendDispatchAlert(data)` sends a police alert through the server's dispatch resource. It runs on the server and returns whether a dispatch resource took the alert. With no dispatch, the on-duty players of the alert's jobs get a notification and a temporary map blip instead.
