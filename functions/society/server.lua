@@ -21,6 +21,43 @@ local function getQbBankingResource()
     return provider or "qb-banking"
 end
 
+-- Milliseconds, for an esx_addonaccount that is running but not ready to answer
+local esxAnswerTimeout = 5000
+
+-- Hands use the society's shared account and answers what it returns. Nil for a society that does not exist, and when
+-- nothing on the server answers the event
+---@param name string @ Society account name
+---@param use fun(account: table): any
+---@return any result
+local function withEsxAccount(name, use)
+    local answer = promise.new()
+    local isWaiting = true
+
+    TriggerEvent("esx_addonaccount:getSharedAccount", name, function(account)
+        -- An answer after the wait ended would move money the caller was told did not move
+        if (not isWaiting) then return end
+
+        isWaiting = false
+
+        answer:resolve(account and use(account))
+    end)
+
+    -- Another resource may answer the event in its place, which has happened by now
+    if (isWaiting and GetResourceState("esx_addonaccount") ~= "started") then
+        isWaiting = false
+
+        return nil
+    end
+
+    SetTimeout(esxAnswerTimeout, function()
+        isWaiting = false
+
+        answer:resolve(nil)
+    end)
+
+    return Citizen.Await(answer)
+end
+
 ---@param name string @ Society account name
 ---@return number? balance
 function Functions.society.get(name)
@@ -58,13 +95,7 @@ function Functions.society.get(name)
     end
 
     if (Framework == "ESX") then
-        local p = promise.new()
-
-        TriggerEvent("esx_addonaccount:getSharedAccount", name, function(account)
-            p:resolve(account and account.money)
-        end)
-
-        return Citizen.Await(p)
+        return withEsxAccount(name, function(account) return account.money end)
     end
 
     return nil
@@ -107,17 +138,11 @@ function Functions.society.add(name, amount, reason)
     end
 
     if (Framework == "ESX") then
-        local p = promise.new()
+        return withEsxAccount(name, function(account)
+            account.addMoney(amount)
 
-        TriggerEvent("esx_addonaccount:getSharedAccount", name, function(account)
-            if (account) then
-                account.addMoney(amount)
-            end
-
-            p:resolve(account ~= nil)
-        end)
-
-        return Citizen.Await(p)
+            return true
+        end) == true
     end
 
     return false
@@ -161,18 +186,13 @@ function Functions.society.remove(name, amount, reason)
     end
 
     if (Framework == "ESX") then
-        local p = promise.new()
+        return withEsxAccount(name, function(account)
+            if (not account.money or account.money < amount) then return false end
 
-        TriggerEvent("esx_addonaccount:getSharedAccount", name, function(account)
-            if (account and account.money and account.money >= amount) then
-                account.removeMoney(amount)
-                p:resolve(true)
-            else
-                p:resolve(false)
-            end
-        end)
+            account.removeMoney(amount)
 
-        return Citizen.Await(p) == true
+            return true
+        end) == true
     end
 
     return false
@@ -227,13 +247,7 @@ function Functions.society.ensure(name, label)
     end
 
     if (Framework == "ESX") then
-        local p = promise.new()
-
-        TriggerEvent("esx_addonaccount:getSharedAccount", name, function(account)
-            p:resolve(account ~= nil)
-        end)
-
-        if (Citizen.Await(p)) then return true, false end
+        if (withEsxAccount(name, function() return true end)) then return true, false end
 
         -- AddSharedAccount came with later esx_addonaccount versions
         local called, account = pcall(function()
