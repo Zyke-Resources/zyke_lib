@@ -121,6 +121,7 @@ Some inventories offer a lot of backwards-compatible functionality and you may n
 
 -   `systems/status.lua`
 -   `functions/getStatus/server.lua`
+-   `functions/addStatus/server.lua`
 
 ### Skills
 
@@ -208,7 +209,7 @@ Each system supports the following values:
 | `progressbar` | `"auto"`, `"zyke_lib"`, `"ox_lib"`, `"lation_ui"`, `"wasabi_uikit"` |
 | `appearance` | `"auto"`, `"none"`, `"onex-creation"`, `"illenium-appearance"`, `"rcore_clothing"`, `"kora_clothing"`, `"qb-clothing"`, `"esx_skin"` |
 | `time` | `"auto"`, `"none"`, `"cd_easytime"`, `"kora_weathersync"`, `"qb-weathersync"`, `"av_weather"`. Read by `Z.getGameTime` on the server, which returns nil without one |
-| `status` | `"auto"`, `"none"`, `"zyke_status"`, `"esx_status"`. Read by `Z.getStatus` on the server, see [Status](#status) |
+| `status` | `"auto"`, `"none"`, `"zyke_status"`, `"esx_status"`. Read by `Z.getStatus` and changed by `Z.addStatus` on the server, see [Status](#status) |
 | `skills` | `"auto"`, `"none"`, `"pickle_xp"`, `"evolent_skills"`, `"OT_skills"`, `"kora_skills"`, `"devhub_skillTree"`. Read and changed by `Z.skills`, see [Skills](#skills) |
 
 ### Example
@@ -467,6 +468,15 @@ With no appearance resource found, `restore` returns `false` and the outfit stay
 | `esx_status` | Every status registered with it, through its `esx_status:getStatus` server event, as its `percent`. `drunk` comes from `esx_optionalneeds`, `hunger` and `thirst` from `esx_basicneeds`. Statuses a client registers reach the server with the client's periodic update, up to about 30 seconds late |
 | None, on QBCore or Qbox | `hunger`, `thirst` and `stress` from the player's metadata (on Qbox from the player's state bag, where Qbox keeps the live value) |
 | None, on Kora | `hunger`, `thirst` and `stress` from the player's metadata, through kora_core's `getMetaData` |
+| None, on ESX | Nothing |
+
+`Z.addStatus(plyId, name, amount)` adds to a status on the server on the same 0-100 scale, such as `Z.addStatus(plyId, "hunger", 20)` for a meal, and a negative `amount` takes away. It returns `false` when there is no such status for that player.
+
+| Status system | How it adds |
+|---|---|
+| `zyke_status` | `AutoToStatus` export. `high` and `addiction` are kept per substance, so they return `false` |
+| `esx_status` | `esx_status:add` server event. Before ESX 1.16 only the client can change a status, so it gets the client event there and `Z.getStatus` sees the change up to about 30 seconds later |
+| None, on QBCore, Qbox or Kora | The player's metadata, clamped to 0-100. QBCore huds also get `hud:client:UpdateNeeds` or `hud:client:UpdateStress` |
 | None, on ESX | Nothing |
 
 QBCore and Qbox have no drunk value a server can read: `qb-smallresources` and `qbx_smallresources` count drinks in a client-side counter only. Run a status resource that has one, such as `zyke_status`.
