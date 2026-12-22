@@ -130,6 +130,19 @@ function Functions.sessions.getSession(sessionId)
     return sessions[sessionId] and sessions[sessionId] or {players = {}, entities = {}}
 end
 
+-- The routing bucket of a player who left can not be relied on, so every session is searched
+AddEventHandler("playerDropped", function()
+    local playerId = source
+
+    for id, session in pairs(sessions) do
+        for i = #session.players, 1, -1 do
+            if (session.players[i] == playerId) then table.remove(session.players, i) end
+        end
+
+        relieveSession(id)
+    end
+end)
+
 -- TODO: Track routing bucket changes, and add players to that session automatically if they are not in it
 -- This is to add compatibility if some other resource is setting routing bucket, so they are in sync with our system
 
