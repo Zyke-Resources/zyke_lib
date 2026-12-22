@@ -114,6 +114,9 @@ function Functions.money.remove(player, account, amount, details)
     local player = Functions.getPlayerData(player)
     if (not player) then return false end
 
+    -- ESX throws when asked to take nothing
+    if (amount == 0) then return true end
+
     if (not account) then account = "cash" end
 
     account = translateAccount(account)
