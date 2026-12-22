@@ -31,11 +31,23 @@ function Functions.isPlayerDead()
 
     if (Framework == "ESX") then return IsEntityDead(PlayerPedId()) end
 
-    if (Framework == "QB" or Framework == "QBX" or Framework == "KORA") then
-        local player = Functions.getPlayerData()
-        if (not player) then return false end
+    if (Framework == "KORA") then
+        local metadata = exports["kora_core"]:getPlayerData({"metadata"})
+        if (not metadata) then return false end
 
-        return player.metadata.isdead or player.metadata.inlaststand
+        return (metadata.isdead or metadata.inlaststand) and true or false
+    end
+
+    if (Framework == "QB" or Framework == "QBX") then
+        -- Kept by internals/events/client.lua, reading the player data copies all of it, inventory included
+        local isDead = LocalPlayer.state["zyke_lib:isDead"]
+        if (isDead ~= nil) then return isDead end
+
+        -- There is no metadata before a character is chosen
+        local player = Functions.getPlayerData()
+        if (not player or not player.metadata) then return false end
+
+        return (player.metadata.isdead or player.metadata.inlaststand) and true or false
     end
 
     return false
