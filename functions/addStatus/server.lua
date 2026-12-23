@@ -1,7 +1,4 @@
--- Adds to a player's status in the status system (systems/status.lua), on the 0-100 scale Z.getStatus reads. Checked
--- against the sources on 2026-12-22: zyke_status server/functions.lua, esx_status server/main.lua and client/main.lua in
--- esx-framework/ESX-Legacy-Addons (today's and 0be43b23d), qb-core server/player.lua and server/events.lua, qb-hud
--- server.lua and qbx_core server/player.lua
+-- Adds to a player's status, on the 0-100 scale Z.getStatus reads
 
 -- esx_status counts to this
 local esxMax = 1000000

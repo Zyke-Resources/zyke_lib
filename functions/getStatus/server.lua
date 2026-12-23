@@ -1,7 +1,5 @@
--- A player's status from the status system (systems/status.lua), normalised to 0-100. Without a status resource,
--- QBCore's and Qbox's own player metadata answers hunger, thirst and stress. Checked against the sources on 2026-11-18:
--- zyke_status server/functions.lua and statuses/registry.lua, esx_status server/main.lua in
--- esx-framework/ESX-Legacy-Addons (the esx_status:getStatus event), qb-core config.lua and qbx_core server/player.lua
+-- A player's status from the status system, as 0-100. Without a status resource, the framework's own player metadata
+-- answers hunger, thirst and stress
 
 -- zyke_status's status types from its statuses/registry.lua, it answers 0 for any other name
 local zykeStatuses = {addiction = true, caffeine = true, cold = true, drunk = true, high = true, hunger = true, stress = true, thirst = true}
