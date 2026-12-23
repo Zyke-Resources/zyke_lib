@@ -24,10 +24,11 @@ end
 ---@param slots integer @ Number of slots
 ---@param weight integer @ Maximum weight in grams
 ---@param coords? vector3 @ Where the stash stands, ox_inventory then refuses opens a player asks for from further away
-function Functions.stash.register(id, label, slots, weight, coords)
+---@param groups? table<string, integer> @ Lowest grade by job or gang name, ox_inventory then refuses everyone else
+function Functions.stash.register(id, label, slots, weight, coords, groups)
     if (Inventory == "OX") then
         -- ox_inventory resizes and relabels a stash that is already loaded, so a new size applies at once
-        exports["ox_inventory"]:RegisterStash(id, label, slots, weight, nil, nil, coords)
+        exports["ox_inventory"]:RegisterStash(id, label, slots, weight, nil, groups, coords)
     elseif (Inventory == "KORA") then
         exports["kora_inventory"]:RegisterStash(id, label, slots, weight, nil, nil, coords)
     elseif (Inventory == "ONE") then
