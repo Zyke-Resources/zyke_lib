@@ -471,6 +471,31 @@ local function selectNode(registration, spot, node, key, aimedAt)
     end)
 end
 
+-- Spots of one interaction that share a point all know its options by name, so the one that offers it goes first
+---@param point InteractionPoint
+---@param name? string @ Option name, the point's first option when omitted
+---@return InteractionEntry? entry
+---@return InteractionNode? node
+local function findOffered(point, name)
+    local known
+
+    for i = 1, #point.entries do
+        local entry = point.entries[i]
+        local leaves = flattenBranches(entry.branches)
+
+        for j = 1, #leaves do
+            if (not name or leaves[j].node.name == name) then return entry, leaves[j].node end
+        end
+
+        if (name and not known and entry.registration.byName[name]) then known = entry end
+    end
+
+    -- No longer offered since the point was drawn, which selectNode refuses
+    if (known) then return known, known.registration.byName[name] end
+
+    return nil, nil
+end
+
 ---@param key string
 ---@param name? string @ Option name, the point's first option when omitted
 local function selectPoint(key, name)
@@ -481,18 +506,8 @@ local function selectPoint(key, name)
 
         -- Another system judges the distance its own way, so the reach is held here as well
         if (point.key == key and point.inReach) then
-            for j = 1, #point.entries do
-                local entry = point.entries[j]
-                local node = name and entry.registration.byName[name]
-
-                if (not name) then
-                    local leaves = flattenBranches(entry.branches)
-
-                    node = leaves[1] and leaves[1].node
-                end
-
-                if (node) then return selectNode(entry.registration, entry.spot, node, key) end
-            end
+            local entry, node = findOffered(point, name)
+            if (entry and node) then return selectNode(entry.registration, entry.spot, node, key) end
         end
     end
 end
@@ -1615,18 +1630,11 @@ function Functions.interact.getAimed()
 
     if (not aimed) then return nil end
 
-    local entry = aimed.entries[1]
-    local node
+    local entry, node
 
-    for i = 1, #aimed.entries do
-        node = name and aimed.entries[i].registration.byName[name]
+    if (name) then entry, node = findOffered(aimed, name) end
 
-        if (node) then
-            entry = aimed.entries[i]
-
-            break
-        end
-    end
+    entry = entry or aimed.entries[1]
 
     return {id = entry.registration.id, spot = entry.spot.id, option = node and node.id or nil, entity = entry.spot.entity, coords = entry.spot.coords, data = entry.spot.data}
 end
