@@ -219,6 +219,14 @@ local running = false
 -- An onSelect is running
 local selecting = false
 
+-- Milliseconds a refresh of its own accord takes of one frame at least before it goes on in the next one, and within which
+-- it is through. What the last two took says how much of a frame that needs, by the shorter, as one can fall on a hitch
+local frameMs, spreadMs = 2, 80
+---@type integer?, integer?
+local lastTookMs, beforeTookMs
+-- Counts the refreshes, so one that is spread over frames ends when another begins
+local refreshId = 0
+
 ---@param regId string
 ---@param options InteractionOption[]
 ---@param byName table<string, InteractionNode>
@@ -1114,9 +1122,35 @@ local function isInSight(registration, pedCoords)
     return #(coords - pedCoords) - slack <= math.max(registration.showDistance or getShowDistance(), registration.reach)
 end
 
+-- The game's timer stands still within a frame, the network's does not
+---@param id integer @ The refresh it is for
+---@return fun(): boolean goOn @ Waits for the next frame when this one has had enough. False when the refresh is outdated
+---@return fun(): integer getTook @ Milliseconds without the waits
+local function createPacer(id)
+    local startedAt = GetNetworkTimeAccurate()
+    local frameAt, took = startedAt, 0
+    local share = math.max(frameMs, math.min(lastTookMs or 0, beforeTookMs or 0) * GetFrameTime() * 1000 / spreadMs)
+
+    return function()
+        local now = GetNetworkTimeAccurate()
+        if (now - frameAt < share or now - startedAt >= spreadMs) then return true end
+
+        took += now - frameAt
+
+        Wait(0)
+
+        frameAt = GetNetworkTimeAccurate()
+
+        return refreshId == id
+    end, function()
+        return took + GetNetworkTimeAccurate() - frameAt
+    end
+end
+
 ---@param system string @ Only the interactions shown through this system
----@return InteractionPoint[] collected @ A point in reach with nothing to offer is left out
-local function collectPoints(system)
+---@param goOn? fun(): boolean @ Asked after each spot
+---@return InteractionPoint[]? collected @ A point in reach with nothing to offer is left out. Nil when the refresh is outdated
+local function collectPoints(system, goOn)
     local pedCoords = GetEntityCoords(PlayerPedId())
     local ordered = {}
 
@@ -1145,6 +1179,8 @@ local function collectPoints(system)
 
                 for k = 1, #spots do
                     collectSpot(collected, registration, spots[k], pedCoords)
+
+                    if (goOn and not goOn()) then return nil end
                 end
             end
         end
@@ -1431,32 +1467,87 @@ local function releaseSystem(registration)
     registration.system = nil
 end
 
+---@return boolean isOffered
+local function isOffering()
+    -- A NUI with focus has the player's input, so no point is offered behind it. A resource leaves that check out
+    -- of its own functions: a target menu holds focus itself while an option is picked, and would drop its options
+    if ((selecting and settings.keepWhileSelecting ~= true) or IsNuiFocused()) then return false end
+
+    return not settings.canOffer or settings.canOffer() == true
+end
+
+-- What was read in an earlier frame can be gone since
+---@param shown InteractionPoint[]
+---@return InteractionPoint[] present
+local function getPresent(shown)
+    local present = {}
+
+    for i = 1, #shown do
+        local point, entries = shown[i], {}
+
+        for j = 1, #point.entries do
+            local entry = point.entries[j]
+
+            -- One added again under its id is read anew by the next refresh, as always
+            if (registrations[entry.registration.id]) then entries[#entries + 1] = entry end
+        end
+
+        point.entries = entries
+
+        if (#entries > 0 and (not point.entity or DoesEntityExist(point.entity))) then present[#present + 1] = point end
+    end
+
+    return present
+end
+
+---@param isSpread? boolean @ Over a few frames when there is much to read, from a thread only
 ---@return boolean nearby @ A point is close enough to keep refreshing at the full rate
-function refresh()
+function refresh(isSpread)
     if (not HasLoaderFinished) then return false end
+
+    refreshId += 1
 
     for _, registration in pairs(registrations) do
         assignSystem(registration)
     end
 
-    -- A NUI with focus has the player's input, so no point is offered behind it. A resource leaves that check out
-    -- of its own functions: a target menu holds focus itself while an option is picked, and would drop its options
-    local isOffered = (not selecting or settings.keepWhileSelecting == true) and not IsNuiFocused()
-    if (isOffered and settings.canOffer) then isOffered = settings.canOffer() == true end
+    local goOn, getTook
 
+    if (isSpread) then goOn, getTook = createPacer(refreshId) end
+
+    -- Which are used can change while it waits
+    local systems, collected, frame = {}, {}, GetGameTimer()
+
+    for name in pairs(used) do
+        systems[#systems + 1] = name
+    end
+
+    if (isOffering()) then
+        for i = 1, #systems do
+            if (backends[systems[i]].sync) then
+                collected[i] = collectPoints(systems[i], goOn)
+                if (not collected[i]) then return #points > 0 end
+            end
+        end
+    end
+
+    local hasWaited = GetGameTimer() ~= frame
+    local isOffered = not hasWaited or isOffering()
     local offered = {}
 
     -- A system that has shown points is synced on with none, which takes them away again
-    for name in pairs(used) do
-        local shownBy = backends[name]
+    for i = 1, #systems do
+        local shownBy = backends[systems[i]]
 
         if (shownBy.sync) then
-            local shown = isOffered and collectPoints(name) or {}
+            local shown = isOffered and collected[i] or {}
+
+            if (hasWaited) then shown = getPresent(shown) end
 
             shownBy.sync(shown)
 
-            for i = 1, #shown do
-                offered[#offered + 1] = shown[i]
+            for j = 1, #shown do
+                offered[#offered + 1] = shown[j]
             end
         elseif (shownBy.tick) then
             shownBy.tick()
@@ -1464,6 +1555,12 @@ function refresh()
     end
 
     points = offered
+
+    if (getTook) then
+        local tookMs = getTook()
+
+        lastTookMs, beforeTookMs = tookMs, lastTookMs or tookMs
+    end
 
     return #points > 0
 end
@@ -1480,11 +1577,15 @@ local function startRefreshing()
 
         while (running) do
             -- canInteract and spots come from the resource, one that fails must not end every interaction it has
-            local succeeded, nearby = xpcall(refresh, debug.traceback)
+            local startedAt = GetGameTimer()
+            local succeeded, nearby = xpcall(refresh, debug.traceback, true)
 
             if (not succeeded) then print(("^1[zyke_lib] Z.interact refresh failed: %s^7"):format(nearby)) end
 
-            Wait(succeeded and nearby and settings.refreshMs or settings.idleMs)
+            local pause = succeeded and nearby and settings.refreshMs or settings.idleMs
+
+            -- As often as before, however many frames it took
+            Wait(math.max(pause - (GetGameTimer() - startedAt), 0))
         end
     end)
 end
