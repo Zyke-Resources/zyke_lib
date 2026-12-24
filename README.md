@@ -28,6 +28,7 @@ Please be aware that heavily modified servers may cause our library to struggle 
 -   **BIG NOTE:** There may be changes for specific resources, view each resources' dependencies carefully
 -   Regular QBCore inventories
   	- Variations like ps or ak47 may be incompatible. Please consult us in our [Discord](https://discord.zykeresources.com) before purchase if you are unsure.
+  	- qb-inventory from 2.2.1 also has stash items: a script can count, add and take what is in a stash. Older versions, 1.x included, can only open one.
 -   Full support for ox_inventory
 -   Full support for qs-inventory
 -   Full support for TGIANN-inventory
