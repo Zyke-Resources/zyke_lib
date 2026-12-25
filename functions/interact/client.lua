@@ -105,6 +105,9 @@ Functions.interact = {}
 ---@field rooms? integer[]
 ---@field always? boolean
 ---@field allowed? table<string, true>
+---@field nodes InteractionNode[] @ The options offered here
+---@field key? string @ Of a point it heads, made when it first does
+---@field entry? InteractionEntry @ What it offered last
 ---@field title? string
 ---@field note? InterestPointNote
 ---@field attention? boolean
@@ -139,6 +142,8 @@ Functions.interact = {}
 ---@field note? InterestPointNote
 ---@field attention? boolean
 ---@field entries InteractionEntry[]
+---@field nextInCell? InteractionPoint @ During a refresh, another one near
+---@field index integer @ Among those of its refresh
 
 ---@class InteractionBackend
 ---@field sync? fun(points: InteractionPoint[]) @ Fed the points near the player on every refresh
@@ -178,10 +183,14 @@ end
 ---@type table<string, boolean>?
 local holdKinds
 
--- A restarted zyke_target may draw with other settings
+-- What zyke_target was given last, by set and by the point's id
+---@type table<string, {markers: table<string, InterestPoint>, count: integer, aimRadius?: number}>
+local sent = {}
+
+-- A restarted zyke_target may draw with other settings, and has no points
 ---@param resourceName string
 AddEventHandler("onClientResourceStart", function(resourceName)
-    if (resourceName == "zyke_target") then targetShowDistance, holdKinds = nil, nil end
+    if (resourceName == "zyke_target") then targetShowDistance, holdKinds, sent = nil, nil, {} end
 end)
 
 -- Whether zyke_target only shows this spot while its target key is held: by the kind of thing it sits on, or because
@@ -265,11 +274,72 @@ local function createNodes(regId, options, byName, parent)
     return nodes
 end
 
+---@param a any
+---@param b any
+---@return boolean isSame @ Tables by what is in them
+local function isSameValue(a, b)
+    if (a == b) then return true end
+    if (type(a) ~= "table" or type(b) ~= "table") then return false end
+
+    for key, value in pairs(a) do
+        if (not isSameValue(value, b[key])) then return false end
+    end
+
+    for key in pairs(b) do
+        if (a[key] == nil) then return false end
+    end
+
+    return true
+end
+
+---@class InteractionOffer @ What a spot's list of options comes to
+---@field registration InteractionRegistration
+---@field listed string[] @ As the list was
+---@field allowed table<string, true>
+---@field nodes InteractionNode[]
+
+---@type table<string[], InteractionOffer>
+local offers = setmetatable({}, {__mode = "k"})
+
+-- A kitchen's spots each name a few of a hundred options, so the list is only read again when it changed
+---@param registration InteractionRegistration
+---@param options string[]
+---@return InteractionOffer offer
+local function getOffer(registration, options)
+    local offer = offers[options]
+    local isSame = offer ~= nil and offer.registration == registration and #offer.listed == #options
+
+    for i = 1, isSame and #options or 0 do
+        isSame = isSame and offer.listed[i] == options[i]
+    end
+
+    if (isSame) then return offer end
+
+    offer = {registration = registration, listed = {}, allowed = {}, nodes = {}}
+
+    for i = 1, #options do
+        offer.listed[i] = options[i]
+        offer.allowed[options[i]] = true
+    end
+
+    for i = 1, #registration.nodes do
+        local node = registration.nodes[i]
+        if (offer.allowed[node.id]) then offer.nodes[#offer.nodes + 1] = node end
+    end
+
+    offers[options] = offer
+
+    return offer
+end
+
+---@type table<InteractionSpot, {registration: InteractionRegistration, spot: ResolvedSpot}> @ As each was read last
+local resolved = setmetatable({}, {__mode = "k"})
+
 ---@param registration InteractionRegistration
 ---@param raw InteractionSpot
 ---@param entity? integer
 ---@param index integer
----@return ResolvedSpot? spot
+---@return ResolvedSpot? spot @ The same table as long as nothing of it changes
 local function resolveSpot(registration, raw, entity, index)
     if (not entity and raw ~= registration and raw.entity and DoesEntityExist(raw.entity)) then entity = raw.entity end
 
@@ -288,51 +358,66 @@ local function resolveSpot(registration, raw, entity, index)
 
     if (not coords) then return nil end
 
-    local allowed
-
     -- An interaction without spots is its own spot, and its options are the options themselves, not a filter
-    if (raw ~= registration and raw.options) then
-        allowed = {}
-
-        for i = 1, #raw.options do
-            allowed[raw.options[i]] = true
-        end
-    end
-
+    local offer = raw ~= registration and raw.options and getOffer(registration, raw.options) or nil
+    local allowed, nodes = offer and offer.allowed, offer and offer.nodes or registration.nodes
+    local id = raw == registration and "main" or raw.id or tostring(index)
+    local reach, showDistance = raw.reach or registration.reach, raw.showDistance or registration.showDistance
     local data = raw.data
     if (data == nil) then data = registration.data end
 
-    return {
-        id = raw == registration and "main" or raw.id or tostring(index),
+    local last = resolved[raw]
+    local spot = last and last.registration == registration and last.spot
+
+    if (
+        spot and spot.id == id and spot.entity == entity and spot.coords == coords and spot.reach == reach and spot.flat == raw.flat and spot.showDistance == showDistance
+        and spot.opacity == raw.opacity and spot.exactShowDistance == raw.exactShowDistance and spot.rooms == raw.rooms and spot.always == raw.always and spot.allowed == allowed
+        and spot.title == raw.title and spot.note == raw.note and spot.attention == raw.attention and spot.data == data
+    ) then
+        return spot
+    end
+
+    spot = {
+        id = id,
         entity = entity,
         coords = coords,
-        reach = raw.reach or registration.reach,
+        reach = reach,
         flat = raw.flat,
-        showDistance = raw.showDistance or registration.showDistance,
+        showDistance = showDistance,
         opacity = raw.opacity,
         exactShowDistance = raw.exactShowDistance,
         rooms = raw.rooms,
         always = raw.always,
         allowed = allowed,
+        nodes = nodes,
         title = raw.title,
         note = raw.note,
         attention = raw.attention,
         data = data,
     }
+
+    resolved[raw] = {registration = registration, spot = spot}
+
+    return spot
 end
 
 ---@param registration InteractionRegistration
 ---@param entity? integer
+---@param pedCoords? vector3 @ Leaves out those at coords of their own that are too far away to be marked
 ---@return ResolvedSpot[] spots
-local function resolveSpots(registration, entity)
+local function resolveSpots(registration, entity, pedCoords)
     local raws = registration.spots
     if (type(raws) == "function") then raws = raws(entity) end
     if (not raws) then raws = registration.spots and {} or {registration} end
 
     local spots = {}
+    local showDistance = pedCoords and (registration.showDistance or getShowDistance())
 
     for i = 1, #raws do
-        spots[#spots + 1] = resolveSpot(registration, raws[i], entity, i)
+        local raw = raws[i]
+        local isFar = pedCoords and raw.coords and #(raw.coords - pedCoords) > math.max(raw.showDistance or showDistance, raw.reach or registration.reach)
+
+        if (not isFar) then spots[#spots + 1] = resolveSpot(registration, raw, entity, i) end
     end
 
     return spots
@@ -386,29 +471,40 @@ local function readText(text, ctx)
 end
 
 ---@param nodes InteractionNode[]
----@param allowed? table<string, true> @ Only read for the top level
 ---@param ctx InteractionContext
 ---@param isChecked boolean @ Every option is kept when false
----@return InteractionBranch[] branches
-local function createBranches(nodes, allowed, ctx, isChecked)
-    local branches = {}
+---@param last? InteractionBranch[] @ As they were read last
+---@return InteractionBranch[] branches @ The last ones where nothing of them changed
+local function createBranches(nodes, ctx, isChecked, last)
+    local branches, count = last or {}, 0
 
     for i = 1, #nodes do
         local node = nodes[i]
-        local isOffered = not allowed or allowed[node.id] == true
 
         ctx.option = node.id
 
-        if (isOffered and isChecked) then isOffered = not node.canInteract or node.canInteract(ctx) == true end
-
-        if (isOffered) then
+        if (not isChecked or not node.canInteract or node.canInteract(ctx) == true) then
             local label, hint = readText(node.label, ctx) or "", readText(node.hint, ctx)
-            local children = node.options and createBranches(node.options, nil, ctx, isChecked)
+            local known = last and last[count + 1]
+            local children = node.options and createBranches(node.options, ctx, isChecked, known and known.node == node and known.options or nil) or nil
 
             -- A menu with nothing left in it is not worth opening
-            if (not children or #children > 0) then branches[#branches + 1] = {node = node, options = children, label = label, hint = hint} end
+            if (not children or #children > 0) then
+                count += 1
+
+                if (not known or known.node ~= node or known.label ~= label or known.hint ~= hint or known.options ~= children) then
+                    known = {node = node, options = children, label = label, hint = hint}
+
+                    -- What was read last is still shown, so it is left as it is
+                    if (branches == last) then branches = table.move(last, 1, count - 1, 1, {}) end
+                end
+
+                if (branches ~= last) then branches[count] = known end
+            end
         end
     end
+
+    if (branches == last and #last > count) then branches = table.move(last, 1, count, 1, {}) end
 
     return branches
 end
@@ -731,7 +827,7 @@ end
 ---@return table[] options
 ---@return string[] labels
 local function createQbOptions(registration, system)
-    local leaves = flattenBranches(createBranches(registration.nodes, nil, createStaticContext(registration), false))
+    local leaves = flattenBranches(createBranches(registration.nodes, createStaticContext(registration), false))
     local options, labels, byLabel = {}, {}, {}
 
     for i = 1, #leaves do
@@ -1034,52 +1130,112 @@ backends.target = {
 
 -- ##### Points near the player ##### --
 
+-- Points of an earlier refresh that nothing holds any more, filled anew in place of a table each
+---@type InteractionPoint[]
+local spare = {}
+
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@return InteractionPoint point
+local function createPoint(registration, spot)
+    local point = table.remove(spare) or {entries = {}}
+
+    spot.key = spot.key or ("%s:%s:%s"):format(registration.id, spot.entity or 0, spot.id)
+
+    point.key, point.entity, point.coords = spot.key, spot.entity, spot.coords
+    point.reach, point.flat, point.showDistance, point.exactShowDistance = spot.reach, spot.flat, spot.showDistance, spot.exactShowDistance
+    point.opacity, point.rooms, point.ignoreRooms = spot.opacity, spot.rooms, registration.ignoreRooms
+    point.always, point.inReach, point.held = false, false, true
+    point.title, point.note, point.attention = nil, nil, nil
+
+    return point
+end
+
+-- The points of a refresh by where they are, in cubes. A spot shares one that is nearer than a cube's side, so the cubes it
+-- touches hold every point it could share
+---@class InteractionGrid
+---@field cells table<integer, InteractionPoint>
+---@field size number
+---@field reach number @ The distance spots are merged within
+
+---@return InteractionGrid grid
+local function createGrid()
+    return {cells = {}, size = math.max(settings.mergeDistance * 4.0, 0.1), reach = settings.mergeDistance}
+end
+
+---@param x integer
+---@param y integer
+---@param z integer
+---@return integer cell
+local function getCell(x, y, z)
+    return (x & 0x1FFFFF) | (y & 0x1FFFFF) << 21 | (z & 0x1FFFFF) << 42
+end
+
+---@param grid InteractionGrid
+---@param coords vector3
+---@return InteractionPoint? point @ The first one collected near enough
+local function findShared(grid, coords)
+    local size, reach = grid.size, grid.reach
+    local x, y, z = coords.x, coords.y, coords.z
+    -- A little more than the reach, as dividing rounds
+    local around = reach + 0.001
+    local best
+
+    for cellX = math.floor((x - around) / size), math.floor((x + around) / size) do
+        for cellY = math.floor((y - around) / size), math.floor((y + around) / size) do
+            for cellZ = math.floor((z - around) / size), math.floor((z + around) / size) do
+                local point = grid.cells[getCell(cellX, cellY, cellZ)]
+
+                while (point) do
+                    if ((not best or point.index < best.index) and #(point.coords - coords) <= reach) then best = point end
+
+                    point = point.nextInCell
+                end
+            end
+        end
+    end
+
+    return best
+end
+
+---@param grid InteractionGrid
+---@param point InteractionPoint
+local function putInGrid(grid, point)
+    local coords, size = point.coords, grid.size
+    local cell = getCell(math.floor(coords.x / size), math.floor(coords.y / size), math.floor(coords.z / size))
+
+    point.nextInCell = grid.cells[cell]
+    grid.cells[cell] = point
+end
+
 ---@param collected InteractionPoint[]
+---@param grid InteractionGrid
 ---@param registration InteractionRegistration
 ---@param spot ResolvedSpot
 ---@param pedCoords vector3
-local function collectSpot(collected, registration, spot, pedCoords)
+local function collectSpot(collected, grid, registration, spot, pedCoords)
     local distance = #(spot.coords - pedCoords)
     if (distance > math.max(spot.showDistance or getShowDistance(), spot.reach)) then return end
 
     local inReach = (spot.flat and #(spot.coords.xy - pedCoords.xy) or distance) <= spot.reach
-    local point
-
-    for i = 1, #collected do
-        if (#(collected[i].coords - spot.coords) <= settings.mergeDistance) then
-            point = collected[i]
-
-            break
-        end
-    end
+    local point = findShared(grid, spot.coords)
 
     if (not point) then
-        point = {
-            key = ("%s:%s:%s"):format(registration.id, spot.entity or 0, spot.id),
-            entity = spot.entity,
-            coords = spot.coords,
-            reach = spot.reach,
-            flat = spot.flat,
-            showDistance = spot.showDistance,
-            opacity = spot.opacity,
-            exactShowDistance = spot.exactShowDistance,
-            rooms = spot.rooms,
-            always = false,
-            ignoreRooms = registration.ignoreRooms,
-            inReach = false,
-            entries = {},
-        }
-        collected[#collected + 1] = point
+        point = createPoint(registration, spot)
+        point.index = #collected + 1
+        collected[point.index] = point
+
+        putInGrid(grid, point)
     end
 
-    point.held = point.held ~= false and isHeld(registration, spot.entity)
+    point.held = point.held and isHeld(registration, spot.entity)
     -- Points that share a place show the first of each
     point.title = point.title or spot.title
     point.note = point.note or spot.note
     point.attention = point.attention or spot.attention
 
     -- Checked out of reach too, so a ring is only marked where walking over to it offers something
-    local branches = createBranches(registration.nodes, spot.allowed, createContext(registration, spot, nil, pedCoords), true)
+    local branches = createBranches(spot.nodes, createContext(registration, spot, nil, pedCoords), true, spot.entry and spot.entry.branches)
 
     if (inReach and not point.inReach) then point.inReach, point.entries, point.always = true, {}, false end
     if (inReach ~= point.inReach or #branches == 0) then return end
@@ -1098,7 +1254,9 @@ local function collectSpot(collected, registration, spot, pedCoords)
     -- A spot with nothing to offer may head the point, so the one that offers something decides this
     if (spot.always) then point.always = true end
 
-    table.insert(point.entries, index, {registration = registration, spot = spot, branches = branches})
+    if (not spot.entry or spot.entry.branches ~= branches) then spot.entry = {registration = registration, spot = spot, branches = branches} end
+
+    table.insert(point.entries, index, spot.entry)
 end
 
 -- An interaction at coords or on one entity is its own spot, so one too far away to be marked is known before
@@ -1147,6 +1305,25 @@ local function createPacer(id)
     end
 end
 
+-- In the order they were added
+---@type InteractionRegistration[]?
+local listed
+
+---@return InteractionRegistration[] list
+local function getListed()
+    if (listed) then return listed end
+
+    listed = {}
+
+    for _, registration in pairs(registrations) do
+        listed[#listed + 1] = registration
+    end
+
+    table.sort(listed, function(a, b) return a.sequence < b.sequence end)
+
+    return listed
+end
+
 ---@param system string @ Only the interactions shown through this system
 ---@param goOn? fun(): boolean @ Asked after each spot
 ---@return InteractionPoint[]? collected @ A point in reach with nothing to offer is left out. Nil when the refresh is outdated
@@ -1154,13 +1331,11 @@ local function collectPoints(system, goOn)
     local pedCoords = GetEntityCoords(PlayerPedId())
     local ordered = {}
 
-    for _, registration in pairs(registrations) do
+    for _, registration in ipairs(getListed()) do
         if (registration.system == system and isInSight(registration, pedCoords)) then ordered[#ordered + 1] = registration end
     end
 
-    table.sort(ordered, function(a, b) return a.sequence < b.sequence end)
-
-    local collected = {}
+    local collected, grid = {}, createGrid()
 
     for i = 1, #ordered do
         local registration = ordered[i]
@@ -1175,10 +1350,10 @@ local function collectPoints(system, goOn)
             if (not listed[entity or 0] and (not entity or DoesEntityExist(entity))) then
                 listed[entity or 0] = true
 
-                local spots = resolveSpots(registration, entity)
+                local spots = resolveSpots(registration, entity, pedCoords)
 
                 for k = 1, #spots do
-                    collectSpot(collected, registration, spots[k], pedCoords)
+                    collectSpot(collected, grid, registration, spots[k], pedCoords)
 
                     if (goOn and not goOn()) then return nil end
                 end
@@ -1201,6 +1376,21 @@ end
 local pointSets = {rooms = "zyke_interact", open = "zyke_interact_open", always = "zyke_interact_always"}
 local shownSets = {}
 
+-- What was sent is kept to compare with, while a resource can change its own table
+---@param value any
+---@return any copy
+local function copyValue(value)
+    if (type(value) ~= "table") then return value end
+
+    local copy = {}
+
+    for key, entry in pairs(value) do
+        copy[key] = copyValue(entry)
+    end
+
+    return copy
+end
+
 ---@param branches InteractionBranch[]
 ---@param rows table[]
 ---@return table[] rows
@@ -1212,7 +1402,7 @@ local function createPointRows(branches, rows)
             id = branch.node.name,
             label = branch.label,
             hint = branch.hint,
-            meter = branch.node.meter,
+            meter = copyValue(branch.node.meter),
             attention = branch.node.attention,
             disabled = branch.node.disabled,
             options = branch.options and createPointRows(branch.options, {}) or nil,
@@ -1222,56 +1412,130 @@ local function createPointRows(branches, rows)
     return rows
 end
 
+---@param branches InteractionBranch[]
+---@param rows table[]
+---@param before integer @ Rows of the entries before it
+---@return integer? last @ Its last row, nil when they are not those of the branches
+local function matchPointRows(branches, rows, before)
+    for i = 1, #branches do
+        local branch, row = branches[i], rows[before + i]
+        local node, options = branch.node, branch.options
+
+        if (not row or row.id ~= node.name or row.label ~= branch.label or row.hint ~= branch.hint or row.attention ~= node.attention or row.disabled ~= node.disabled) then return nil end
+        if ((options == nil) ~= (row.options == nil) or not isSameValue(row.meter, node.meter)) then return nil end
+        if (options and matchPointRows(options, row.options, 0) ~= #row.options) then return nil end
+    end
+
+    return before + #branches
+end
+
+---@param marker? InterestPoint @ As it was sent last
+---@param point InteractionPoint
+---@param offset? vector3
+---@param reach? number
+---@return boolean isSame
+local function isSameMarker(marker, point, offset, reach)
+    if (not marker or marker.active or marker.entity ~= point.entity or marker.coords ~= point.coords or marker.offset ~= offset or marker.reach ~= reach) then return false end
+    if (marker.opacity ~= point.opacity or marker.showDistance ~= point.showDistance or marker.exactShowDistance ~= point.exactShowDistance) then return false end
+    if (marker.held ~= point.held or marker.title ~= point.title or marker.attention ~= point.attention) then return false end
+    if (not isSameValue(marker.note, point.note) or not isSameValue(marker.rooms, point.rooms)) then return false end
+    if (not point.inReach) then return marker.options == nil end
+    if (not marker.options) then return false end
+
+    local count = 0
+
+    for i = 1, #point.entries do
+        local last = matchPointRows(point.entries[i].branches, marker.options, count)
+        if (not last) then return false end
+
+        count = last
+    end
+
+    return count == #marker.options
+end
+
+---@param point InteractionPoint
+---@param last? InterestPoint @ As it was sent last
+---@return InterestPoint marker @ The one sent last where nothing of it changed
+local function createMarker(point, last)
+    local offset = point.entity and GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) or nil
+    -- Out of reach a plain ring that can not be aimed at. Aim is judged more often than the points refresh, a flat reach is
+    -- only known here
+    local reach = not point.inReach and 0.0 or not point.flat and point.reach or nil
+
+    if (isSameMarker(last, point, offset, reach)) then return last --[[@as InterestPoint]] end
+
+    local marker = {
+        id = point.key, entity = point.entity, coords = point.coords, offset = offset, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance,
+        rooms = copyValue(point.rooms), held = point.held, title = point.title, note = copyValue(point.note), attention = point.attention, reach = reach,
+    }
+
+    if (point.inReach) then
+        marker.options = {}
+
+        for i = 1, #point.entries do
+            createPointRows(point.entries[i].branches, marker.options)
+        end
+    end
+
+    return marker
+end
+
 backends.points = {
     ---@param shown InteractionPoint[]
     sync = function(shown)
         local markers = {rooms = {}, open = {}, always = {}}
+        local hasChanged = {}
 
         for i = 1, #shown do
             local point = shown[i]
-            local marker = {id = point.key, entity = point.entity, coords = point.coords, opacity = point.opacity, showDistance = point.showDistance, exactShowDistance = point.exactShowDistance, rooms = point.rooms, held = point.held, title = point.title, note = point.note, attention = point.attention}
-
-            if (point.entity) then marker.offset = GetOffsetFromEntityGivenWorldCoords(point.entity, point.coords.x, point.coords.y, point.coords.z) end
-
-            if (point.inReach) then
-                marker.options = {}
-
-                for j = 1, #point.entries do
-                    createPointRows(point.entries[j].branches, marker.options)
-                end
-
-                -- Aim is judged more often than the points refresh, a flat reach is only known here
-                if (not point.flat) then marker.reach = point.reach end
-            else
-                -- A plain ring that can not be aimed at
-                marker.reach = 0.0
-            end
-
-            local set = point.ignoreRooms and markers.open or markers.rooms
+            local kind = point.ignoreRooms and "open" or "rooms"
+            local last = sent[kind] and sent[kind].markers[point.key]
+            local marker = createMarker(point, not point.always and last or nil)
 
             if (point.always) then
                 local first = marker.options and marker.options[1]
 
                 -- Out of reach it is not marked, there is nothing to walk over to
-                set = first and markers.always or nil
+                kind = first and "always" or nil
                 -- Used without aiming, such as standing up from a seat, so it never waits for the target key
                 marker.options, marker.reach, marker.held = nil, nil, nil
                 marker.label, marker.hint, marker.active = first and first.label, first and first.hint, true
+                last = sent.always and sent.always.markers[point.key]
+
+                if (isSameValue(marker, last)) then marker = last end
             end
 
-            if (set) then set[#set + 1] = marker end
+            if (kind) then
+                local set = markers[kind]
+
+                set[#set + 1] = marker
+                hasChanged[kind] = hasChanged[kind] or marker ~= last
+            end
         end
 
         for kind, id in pairs(pointSets) do
-            -- Each call is an export into zyke_target, so an empty set is only cleared once
-            if (#markers[kind] > 0) then
-                Functions.setInterestPoints(id, markers[kind], {aim = kind ~= "always", interact = true, ignoreRooms = kind ~= "rooms", aimRadius = settings.aimRadius})
+            local set, last = markers[kind], sent[kind]
 
-                shownSets[kind] = true
+            -- Each call is an export into zyke_target, which keeps a set until the next one. So one that says the same is not
+            -- sent again, and an empty one is only cleared once
+            if (#set > 0) then
+                if (hasChanged[kind] or not last or last.count ~= #set or last.aimRadius ~= settings.aimRadius) then
+                    Functions.setInterestPoints(id, set, {aim = kind ~= "always", interact = true, ignoreRooms = kind ~= "rooms", aimRadius = settings.aimRadius})
+
+                    shownSets[kind] = true
+                    last = {markers = {}, count = #set, aimRadius = settings.aimRadius}
+
+                    for i = 1, #set do
+                        last.markers[set[i].id] = set[i]
+                    end
+
+                    sent[kind] = last
+                end
             elseif (shownSets[kind]) then
                 Functions.clearInterestPoints(id)
 
-                shownSets[kind] = nil
+                shownSets[kind], sent[kind] = nil, nil
             end
         end
     end,
@@ -1279,7 +1543,7 @@ backends.points = {
         for kind, id in pairs(pointSets) do
             if (shownSets[kind]) then Functions.clearInterestPoints(id) end
 
-            shownSets[kind] = nil
+            shownSets[kind], sent[kind] = nil, nil
         end
     end,
     ---@param key string
@@ -1446,8 +1710,9 @@ end
 
 -- The system can change while the resource runs: its resource starts or stops, or the style is set later
 ---@param registration InteractionRegistration
-local function assignSystem(registration)
-    local name = getSystem(registration.style)
+---@param name? "points" | "target" | "sleepless_interact" @ When it is known already
+local function assignSystem(registration, name)
+    name = name or getSystem(registration.style)
     if (name == registration.system) then return end
 
     local previous = registration.system and backends[registration.system]
@@ -1500,6 +1765,20 @@ local function getPresent(shown)
     return present
 end
 
+-- Nothing outside a refresh holds on to a point
+---@param old InteractionPoint[]
+local function recycle(old)
+    for i = 1, #old do
+        local entries = old[i].entries
+
+        for j = #entries, 1, -1 do
+            entries[j] = nil
+        end
+
+        spare[#spare + 1] = old[i]
+    end
+end
+
 ---@param isSpread? boolean @ Over a few frames when there is much to read, from a thread only
 ---@return boolean nearby @ A point is close enough to keep refreshing at the full rate
 function refresh(isSpread)
@@ -1507,8 +1786,14 @@ function refresh(isSpread)
 
     refreshId += 1
 
+    local byStyle = {}
+
     for _, registration in pairs(registrations) do
-        assignSystem(registration)
+        local style = registration.style or settings.style
+
+        byStyle[style] = byStyle[style] or getSystem(style)
+
+        assignSystem(registration, byStyle[style])
     end
 
     local goOn, getTook
@@ -1553,6 +1838,8 @@ function refresh(isSpread)
             shownBy.tick()
         end
     end
+
+    recycle(points)
 
     points = offered
 
@@ -1629,7 +1916,7 @@ function Functions.interact.add(id, details)
         end
     end
 
-    registrations[id] = registration
+    registrations[id], listed = registration, nil
 
     if (HasLoaderFinished) then assignSystem(registration) end
 
@@ -1643,14 +1930,14 @@ function Functions.interact.remove(id)
     local registration = registrations[id]
     if (not registration) then return end
 
-    registrations[id] = nil
+    registrations[id], listed = nil, nil
 
     releaseSystem(registration)
 end
 
 -- Removes every interaction the resource added
 function Functions.interact.clear()
-    registrations = {}
+    registrations, listed = {}, nil
     points = {}
 
     for name in pairs(used) do
@@ -1724,7 +2011,9 @@ function Functions.interact.getAimed()
     for i = 1, #points do
         local point = points[i]
         local distance = #(point.coords - pedCoords)
-        local isAimed = point.key == key or (not key and not backends[point.entries[1].registration.system].getAimed)
+        -- Removed since the last refresh, so nothing shows it any more
+        local shownBy = backends[point.entries[1].registration.system or ""]
+        local isAimed = point.key == key or (not key and shownBy ~= nil and not shownBy.getAimed)
 
         if (isAimed and point.inReach and (not aimedDistance or distance < aimedDistance)) then aimed, aimedDistance = point, distance end
     end
