@@ -11,6 +11,7 @@ Functions.interact = {}
 ---@field distance number @ Metres from the player to the spot
 ---@field data? any @ The spot's data, or the interaction's
 ---@field aimedAt? vector3 @ Where a target menu's ray landed, for an option that reads which part of an entity was aimed at
+---@field look? integer @ Only with mostPoints, where a spot has the same context at every look: another number means another look
 
 ---@class InteractionOption
 ---@field id string @ Unique within the interaction, submenus included
@@ -75,6 +76,8 @@ Functions.interact = {}
 ---@field mergeDistance? number @ Spots closer together than this share one point
 ---@field aimRadius? number @ 1080p pixels from the screen centre a point can be and still count as aimed at, for systems that judge aim
 ---@field keepWhileSelecting? boolean @ Points stay marked while an onSelect runs
+---@field mostPoints? integer | false @ At most this many points, the nearest that offer something, and nothing is asked of those further off. What is in reach and what first names always has one
+---@field first? table<string, table<string, boolean>> @ Spots by interaction, then by spot id, that take their place before nearer ones, for mostPoints. Read on every refresh
 
 ---@class InteractionNode : InteractionOption
 ---@field name string @ Unique across resources
@@ -108,6 +111,12 @@ Functions.interact = {}
 ---@field nodes InteractionNode[] @ The options offered here
 ---@field key? string @ Of a point it heads, made when it first does
 ---@field entry? InteractionEntry @ What it offered last
+---@field context? InteractionContext @ Used again at every look, with mostPoints only
+---@field rank? number @ The lowest is chosen first, with mostPoints only
+---@field order? integer @ Among those found, with mostPoints only
+---@field point? InteractionPoint @ The one it was put on last
+---@field isMarked? boolean @ Its point was offered last, with mostPoints only
+---@field isChosen? boolean @ In this refresh, with mostPoints only
 ---@field title? string
 ---@field note? InterestPointNote
 ---@field attention? boolean
@@ -404,13 +413,15 @@ end
 ---@param registration InteractionRegistration
 ---@param entity? integer
 ---@param pedCoords? vector3 @ Leaves out those at coords of their own that are too far away to be marked
+---@param spots? ResolvedSpot[] @ They are added to these
 ---@return ResolvedSpot[] spots
-local function resolveSpots(registration, entity, pedCoords)
+local function resolveSpots(registration, entity, pedCoords, spots)
     local raws = registration.spots
     if (type(raws) == "function") then raws = raws(entity) end
     if (not raws) then raws = registration.spots and {} or {registration} end
 
-    local spots = {}
+    spots = spots or {}
+
     local showDistance = pedCoords and (registration.showDistance or getShowDistance())
 
     for i = 1, #raws do
@@ -616,12 +627,15 @@ local function selectPoint(key, name)
     end
 end
 
+---@type false[]
+local noEntity = {false}
+
 ---@param registration InteractionRegistration
 ---@param pedCoords vector3
 ---@return (integer | false)[] entities @ False stands for an interaction without an entity
 local function getCandidates(registration, pedCoords)
     if (registration.entity) then return DoesEntityExist(registration.entity) and {registration.entity} or {} end
-    if (not registration.scope) then return {false} end
+    if (not registration.scope) then return noEntity end
     if (registration.entities) then return registration.entities() end
 
     -- The pools are large and change slowly
@@ -1130,6 +1144,15 @@ backends.target = {
 
 -- ##### Points near the player ##### --
 
+-- What a refresh works with is kept for the next one, as a table each would be there for the collector several times a second.
+-- One that is outdated by another leaves all of it alone
+---@param list table
+local function empty(list)
+    for i = #list, 1, -1 do
+        list[i] = nil
+    end
+end
+
 -- Points of an earlier refresh that nothing holds any more, filled anew in place of a table each
 ---@type InteractionPoint[]
 local spare = {}
@@ -1151,6 +1174,16 @@ local function createPoint(registration, spot)
     return point
 end
 
+-- Nothing outside a refresh holds on to a point
+---@param old InteractionPoint[]
+local function recycle(old)
+    for i = 1, #old do
+        empty(old[i].entries)
+
+        spare[#spare + 1] = old[i]
+    end
+end
+
 -- The points of a refresh by where they are, in cubes. A spot shares one that is nearer than a cube's side, so the cubes it
 -- touches hold every point it could share
 ---@class InteractionGrid
@@ -1158,9 +1191,15 @@ end
 ---@field size number
 ---@field reach number @ The distance spots are merged within
 
----@return InteractionGrid grid
-local function createGrid()
-    return {cells = {}, size = math.max(settings.mergeDistance * 4.0, 0.1), reach = settings.mergeDistance}
+---@type InteractionGrid
+local grid = {cells = {}, size = 0.1, reach = 0.0}
+
+local function clearGrid()
+    for cell in pairs(grid.cells) do
+        grid.cells[cell] = nil
+    end
+
+    grid.size, grid.reach = math.max(settings.mergeDistance * 4.0, 0.1), settings.mergeDistance
 end
 
 ---@param x integer
@@ -1171,10 +1210,9 @@ local function getCell(x, y, z)
     return (x & 0x1FFFFF) | (y & 0x1FFFFF) << 21 | (z & 0x1FFFFF) << 42
 end
 
----@param grid InteractionGrid
 ---@param coords vector3
 ---@return InteractionPoint? point @ The first one collected near enough
-local function findShared(grid, coords)
+local function findShared(coords)
     local size, reach = grid.size, grid.reach
     local x, y, z = coords.x, coords.y, coords.z
     -- A little more than the reach, as dividing rounds
@@ -1198,9 +1236,8 @@ local function findShared(grid, coords)
     return best
 end
 
----@param grid InteractionGrid
 ---@param point InteractionPoint
-local function putInGrid(grid, point)
+local function putInGrid(point)
     local coords, size = point.coords, grid.size
     local cell = getCell(math.floor(coords.x / size), math.floor(coords.y / size), math.floor(coords.z / size))
 
@@ -1208,37 +1245,80 @@ local function putInGrid(grid, point)
     grid.cells[cell] = point
 end
 
----@param collected InteractionPoint[]
----@param grid InteractionGrid
+---@param spot ResolvedSpot
+---@param pedCoords vector3
+---@return number? distance @ Nil when it is too far away to be marked
+local function getShownDistance(spot, pedCoords)
+    local distance = #(spot.coords - pedCoords)
+
+    return distance <= math.max(spot.showDistance or getShowDistance(), spot.reach) and distance or nil
+end
+
+---@param spot ResolvedSpot
+---@param pedCoords vector3
+---@return boolean isInReach
+local function isInReach(spot, pedCoords)
+    return (spot.flat and #(spot.coords.xy - pedCoords.xy) or #(spot.coords - pedCoords)) <= spot.reach
+end
+
 ---@param registration InteractionRegistration
 ---@param spot ResolvedSpot
 ---@param pedCoords vector3
-local function collectSpot(collected, grid, registration, spot, pedCoords)
-    local distance = #(spot.coords - pedCoords)
-    if (distance > math.max(spot.showDistance or getShowDistance(), spot.reach)) then return end
+---@return InteractionContext ctx
+local function getContext(registration, spot, pedCoords)
+    if (not settings.mostPoints) then return createContext(registration, spot, nil, pedCoords) end
 
-    local inReach = (spot.flat and #(spot.coords.xy - pedCoords.xy) or distance) <= spot.reach
-    local point = findShared(grid, spot.coords)
+    local ctx = spot.context or createContext(registration, spot, nil, pedCoords)
+
+    spot.context, ctx.distance, ctx.look = ctx, #(spot.coords - pedCoords), refreshId
+
+    return ctx
+end
+
+-- Asks a spot what it offers. Out of reach too, so a ring is only marked where walking over to it offers something
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@param pedCoords vector3
+---@return boolean isOffering
+local function readSpot(registration, spot, pedCoords)
+    local branches = createBranches(spot.nodes, getContext(registration, spot, pedCoords), true, spot.entry and spot.entry.branches)
+
+    if (not spot.entry or spot.entry.branches ~= branches) then spot.entry = {registration = registration, spot = spot, branches = branches} end
+
+    return #branches > 0
+end
+
+-- Puts a spot that was read on the point it shares, or on one of its own
+---@param collected InteractionPoint[]
+---@param registration InteractionRegistration
+---@param spot ResolvedSpot
+---@param pedCoords vector3
+local function collectSpot(collected, registration, spot, pedCoords)
+    local inReach = isInReach(spot, pedCoords)
+    local point = findShared(spot.coords)
 
     if (not point) then
         point = createPoint(registration, spot)
         point.index = #collected + 1
         collected[point.index] = point
 
-        putInGrid(grid, point)
+        putInGrid(point)
     end
 
+    spot.point = point
     point.held = point.held and isHeld(registration, spot.entity)
     -- Points that share a place show the first of each
     point.title = point.title or spot.title
     point.note = point.note or spot.note
     point.attention = point.attention or spot.attention
 
-    -- Checked out of reach too, so a ring is only marked where walking over to it offers something
-    local branches = createBranches(spot.nodes, createContext(registration, spot, nil, pedCoords), true, spot.entry and spot.entry.branches)
+    if (inReach and not point.inReach) then
+        point.inReach, point.always = true, false
 
-    if (inReach and not point.inReach) then point.inReach, point.entries, point.always = true, {}, false end
-    if (inReach ~= point.inReach or #branches == 0) then return end
+        empty(point.entries)
+    end
+
+    if (inReach ~= point.inReach or #spot.entry.branches == 0) then return end
 
     local priority = registration.priority or 0
     local index = #point.entries + 1
@@ -1253,8 +1333,6 @@ local function collectSpot(collected, grid, registration, spot, pedCoords)
 
     -- A spot with nothing to offer may head the point, so the one that offers something decides this
     if (spot.always) then point.always = true end
-
-    if (not spot.entry or spot.entry.branches ~= branches) then spot.entry = {registration = registration, spot = spot, branches = branches} end
 
     table.insert(point.entries, index, spot.entry)
 end
@@ -1280,29 +1358,34 @@ local function isInSight(registration, pedCoords)
     return #(coords - pedCoords) - slack <= math.max(registration.showDistance or getShowDistance(), registration.reach)
 end
 
+-- Of the refresh that is spread over frames, there is only one at a time
+local pacedFrom, pacedFrameAt, pacedMs, pacedShare = 0, 0, 0, 0
+
 -- The game's timer stands still within a frame, the network's does not
+local function startPacing()
+    pacedFrom = GetNetworkTimeAccurate()
+    pacedFrameAt, pacedMs = pacedFrom, 0
+    pacedShare = math.max(frameMs, math.min(lastTookMs or 0, beforeTookMs or 0) * GetFrameTime() * 1000 / spreadMs)
+end
+
+-- Waits for the next frame when this one has had enough
 ---@param id integer @ The refresh it is for
----@return fun(): boolean goOn @ Waits for the next frame when this one has had enough. False when the refresh is outdated
----@return fun(): integer getTook @ Milliseconds without the waits
-local function createPacer(id)
-    local startedAt = GetNetworkTimeAccurate()
-    local frameAt, took = startedAt, 0
-    local share = math.max(frameMs, math.min(lastTookMs or 0, beforeTookMs or 0) * GetFrameTime() * 1000 / spreadMs)
+---@param isSpread? boolean
+---@return boolean goesOn @ False when the refresh is outdated
+local function goOn(id, isSpread)
+    if (not isSpread) then return refreshId == id end
 
-    return function()
-        local now = GetNetworkTimeAccurate()
-        if (now - frameAt < share or now - startedAt >= spreadMs) then return true end
+    local now = GetNetworkTimeAccurate()
 
-        took += now - frameAt
+    if (now - pacedFrameAt >= pacedShare and now - pacedFrom < spreadMs) then
+        pacedMs += now - pacedFrameAt
 
         Wait(0)
 
-        frameAt = GetNetworkTimeAccurate()
-
-        return refreshId == id
-    end, function()
-        return took + GetNetworkTimeAccurate() - frameAt
+        pacedFrameAt = GetNetworkTimeAccurate()
     end
+
+    return refreshId == id
 end
 
 -- In the order they were added
@@ -1324,50 +1407,196 @@ local function getListed()
     return listed
 end
 
----@param system string @ Only the interactions shown through this system
----@param goOn? fun(): boolean @ Asked after each spot
----@return InteractionPoint[]? collected @ A point in reach with nothing to offer is left out. Nil when the refresh is outdated
-local function collectPoints(system, goOn)
-    local pedCoords = GetEntityCoords(PlayerPedId())
-    local ordered = {}
+-- The interactions a refresh reads
+---@type InteractionRegistration[]
+local near = {}
+-- The spots it found, and whose each is
+---@type ResolvedSpot[]
+local found = {}
+---@type InteractionRegistration[]
+local owners = {}
 
-    for _, registration in ipairs(getListed()) do
-        if (registration.system == system and isInSight(registration, pedCoords)) then ordered[#ordered + 1] = registration end
-    end
+---@param registration InteractionRegistration
+---@param pedCoords vector3
+local function findSpots(registration, pedCoords)
+    if (registration.enabled and not registration.enabled()) then return end
 
-    local collected, grid = {}, createGrid()
+    local entities = getCandidates(registration, pedCoords)
+    -- A resource's own list can name an entity twice, such as a vehicle on two lines
+    local listed = #entities > 1 and {} or nil
 
-    for i = 1, #ordered do
-        local registration = ordered[i]
-        local entities = (not registration.enabled or registration.enabled()) and getCandidates(registration, pedCoords) or {}
+    for i = 1, #entities do
+        local entity = entities[i] or nil
 
-        -- A resource's own list can name an entity twice, such as a vehicle on two lines
-        local listed = {}
+        if (not (listed and listed[entity or 0]) and (not entity or DoesEntityExist(entity))) then
+            if (listed) then listed[entity or 0] = true end
 
-        for j = 1, #entities do
-            local entity = entities[j] or nil
-
-            if (not listed[entity or 0] and (not entity or DoesEntityExist(entity))) then
-                listed[entity or 0] = true
-
-                local spots = resolveSpots(registration, entity, pedCoords)
-
-                for k = 1, #spots do
-                    collectSpot(collected, grid, registration, spots[k], pedCoords)
-
-                    if (goOn and not goOn()) then return nil end
-                end
-            end
+            resolveSpots(registration, entity, pedCoords, found)
         end
     end
 
-    local shown = {}
+    for i = #owners + 1, #found do
+        owners[i] = registration
+    end
+end
 
-    for i = 1, #collected do
-        if (#collected[i].entries > 0) then shown[#shown + 1] = collected[i] end
+-- With more spots than may be marked, metres one has to be nearer than a marked one to take its place. So none comes and goes
+-- where two are as far away
+local keptNearer = 0.3
+-- What is chosen before the nearest
+local firstRank, reachRank = -2.0, -1.0
+
+-- Of the spots found, as they are chosen
+---@type ResolvedSpot[]
+local ranked = {}
+---@type vector3[] @ The places that count, one for all that share a point
+local counted = {}
+
+---@param a ResolvedSpot
+---@param b ResolvedSpot
+---@return boolean isBefore
+local function isRankedBefore(a, b)
+    if (a.rank ~= b.rank) then return a.rank < b.rank end
+
+    return a.order < b.order
+end
+
+---@param coords vector3
+---@return boolean isCounted
+local function isCounted(coords)
+    for i = 1, #counted do
+        if (#(counted[i] - coords) <= settings.mergeDistance) then return true end
     end
 
-    return shown
+    return false
+end
+
+-- Asks the spots found for what they offer, the nearest first, until there are as many points as may be marked
+---@param pedCoords vector3
+---@param id integer @ The refresh it is for
+---@param isSpread? boolean
+---@return boolean isDone @ False when the refresh is outdated
+local function chooseSpots(pedCoords, id, isSpread)
+    empty(ranked)
+    empty(counted)
+
+    for i = 1, #found do
+        local spot = found[i]
+        local distance = getShownDistance(spot, pedCoords)
+
+        spot.isChosen = false
+
+        if (distance) then
+            local own = settings.first and settings.first[owners[i].id]
+
+            spot.order = i
+            spot.rank = own and own[spot.id] and firstRank or isInReach(spot, pedCoords) and reachRank or math.max(distance - (spot.isMarked and keptNearer or 0.0), 0.0)
+            ranked[#ranked + 1] = spot
+        end
+    end
+
+    table.sort(ranked, isRankedBefore)
+
+    -- Up to which one more can only share the place of a point that counts
+    local lastRank
+
+    for i = 1, #ranked do
+        local spot = ranked[i]
+
+        if (not lastRank and spot.rank >= 0.0 and #counted >= settings.mostPoints) then lastRank = (ranked[i - 1] or spot).rank + settings.mergeDistance end
+        if (lastRank and spot.rank > lastRank) then break end
+
+        local isShared = isCounted(spot.coords)
+
+        if (not lastRank or isShared) then
+            spot.isChosen = true
+
+            -- One that offers nothing takes no place, and can still head a point
+            if (readSpot(owners[spot.order], spot, pedCoords) and not isShared) then counted[#counted + 1] = spot.coords end
+            if (not goOn(id, isSpread)) then return false end
+        end
+    end
+
+    return true
+end
+
+-- By system, empty between two refreshes
+---@type table<string, InteractionPoint[]>
+local collections = {}
+
+---@param system string @ Only the interactions shown through this system
+---@param id integer @ The refresh it is for
+---@param isSpread? boolean
+---@return InteractionPoint[]? collected @ A point in reach with nothing to offer is left out. Nil when the refresh is outdated
+local function collectPoints(system, id, isSpread)
+    local pedCoords = GetEntityCoords(PlayerPedId())
+    local list, isLimited = getListed(), settings.mostPoints and true or false
+    local collected = collections[system] or {}
+
+    collections[system] = collected
+
+    -- Left by one that did not get through
+    recycle(collected)
+    empty(collected)
+    empty(near)
+    empty(found)
+    empty(owners)
+    clearGrid()
+
+    -- One that is added again while this waits is still shown by what it was, so they are picked before
+    for i = 1, #list do
+        if (list[i].system == system and isInSight(list[i], pedCoords)) then near[#near + 1] = list[i] end
+    end
+
+    for i = 1, #near do
+        local registration = near[i]
+        local first = #found + 1
+
+        findSpots(registration, pedCoords)
+
+        for j = first, isLimited and 0 or #found do
+            if (getShownDistance(found[j], pedCoords)) then
+                readSpot(registration, found[j], pedCoords)
+                collectSpot(collected, registration, found[j], pedCoords)
+            end
+
+            if (not goOn(id, isSpread)) then return nil end
+        end
+
+        if (isLimited and #found >= first and not goOn(id, isSpread)) then return nil end
+    end
+
+    if (isLimited) then
+        if (not chooseSpots(pedCoords, id, isSpread)) then return nil end
+
+        for i = 1, #found do
+            if (found[i].isChosen) then collectSpot(collected, owners[i], found[i], pedCoords) end
+        end
+
+        for i = 1, #found do
+            found[i].isMarked = found[i].isChosen and #found[i].point.entries > 0
+        end
+    end
+
+    -- What was asked can have refreshed itself
+    if (refreshId ~= id) then return nil end
+
+    local count = 0
+
+    for i = 1, #collected do
+        local point = collected[i]
+
+        collected[i] = nil
+
+        if (#point.entries > 0) then
+            count += 1
+            collected[count] = point
+        else
+            spare[#spare + 1] = point
+        end
+    end
+
+    return collected
 end
 
 -- ##### Interaction points, drawn by zyke_target ##### --
@@ -1481,11 +1710,20 @@ local function createMarker(point, last)
     return marker
 end
 
+-- What a refresh marks, by set
+---@type table<string, InterestPoint[]>
+local markers = {rooms = {}, open = {}, always = {}}
+---@type table<string, boolean>
+local hasChanged = {}
+
 backends.points = {
     ---@param shown InteractionPoint[]
     sync = function(shown)
-        local markers = {rooms = {}, open = {}, always = {}}
-        local hasChanged = {}
+        for kind, set in pairs(markers) do
+            empty(set)
+
+            hasChanged[kind] = false
+        end
 
         for i = 1, #shown do
             local point = shown[i]
@@ -1743,41 +1981,34 @@ end
 
 -- What was read in an earlier frame can be gone since
 ---@param shown InteractionPoint[]
----@return InteractionPoint[] present
-local function getPresent(shown)
-    local present = {}
+local function dropGone(shown)
+    local count = 0
 
     for i = 1, #shown do
-        local point, entries = shown[i], {}
-
-        for j = 1, #point.entries do
-            local entry = point.entries[j]
-
-            -- One added again under its id is read anew by the next refresh, as always
-            if (registrations[entry.registration.id]) then entries[#entries + 1] = entry end
-        end
-
-        point.entries = entries
-
-        if (#entries > 0 and (not point.entity or DoesEntityExist(point.entity))) then present[#present + 1] = point end
-    end
-
-    return present
-end
-
--- Nothing outside a refresh holds on to a point
----@param old InteractionPoint[]
-local function recycle(old)
-    for i = 1, #old do
-        local entries = old[i].entries
+        local point, entries = shown[i], shown[i].entries
 
         for j = #entries, 1, -1 do
-            entries[j] = nil
+            -- One added again under its id is read anew by the next refresh, as always
+            if (not registrations[entries[j].registration.id]) then table.remove(entries, j) end
         end
 
-        spare[#spare + 1] = old[i]
+        shown[i] = nil
+
+        if (#entries > 0 and (not point.entity or DoesEntityExist(point.entity))) then
+            count += 1
+            shown[count] = point
+        else
+            spare[#spare + 1] = point
+        end
     end
 end
+
+---@type table<string, string> @ The system of each style, during a refresh
+local byStyle = {}
+---@type string[] @ The systems of a refresh
+local systems = {}
+---@type InteractionPoint[] @ Takes turns with the points that are offered
+local offered = {}
 
 ---@param isSpread? boolean @ Over a few frames when there is much to read, from a thread only
 ---@return boolean nearby @ A point is close enough to keep refreshing at the full rate
@@ -1786,7 +2017,11 @@ function refresh(isSpread)
 
     refreshId += 1
 
-    local byStyle = {}
+    local id = refreshId
+
+    for style in pairs(byStyle) do
+        byStyle[style] = nil
+    end
 
     for _, registration in pairs(registrations) do
         local style = registration.style or settings.style
@@ -1796,44 +2031,48 @@ function refresh(isSpread)
         assignSystem(registration, byStyle[style])
     end
 
-    local goOn, getTook
+    if (isSpread) then startPacing() end
 
-    if (isSpread) then goOn, getTook = createPacer(refreshId) end
+    empty(systems)
+    empty(offered)
 
     -- Which are used can change while it waits
-    local systems, collected, frame = {}, {}, GetGameTimer()
-
     for name in pairs(used) do
         systems[#systems + 1] = name
     end
 
-    if (isOffering()) then
-        for i = 1, #systems do
-            if (backends[systems[i]].sync) then
-                collected[i] = collectPoints(systems[i], goOn)
-                if (not collected[i]) then return #points > 0 end
-            end
-        end
+    local frame, hasCollected = GetGameTimer(), isOffering()
+
+    for i = 1, hasCollected and #systems or 0 do
+        if (backends[systems[i]].sync and not collectPoints(systems[i], id, isSpread)) then return #points > 0 end
     end
 
     local hasWaited = GetGameTimer() ~= frame
-    local isOffered = not hasWaited or isOffering()
-    local offered = {}
+    local isOffered = hasCollected and (not hasWaited or isOffering())
 
     -- A system that has shown points is synced on with none, which takes them away again
     for i = 1, #systems do
         local shownBy = backends[systems[i]]
 
         if (shownBy.sync) then
-            local shown = isOffered and collected[i] or {}
+            local shown = collections[systems[i]] or {}
 
-            if (hasWaited) then shown = getPresent(shown) end
+            collections[systems[i]] = shown
+
+            if (not isOffered) then
+                recycle(shown)
+                empty(shown)
+            elseif (hasWaited) then
+                dropGone(shown)
+            end
 
             shownBy.sync(shown)
 
             for j = 1, #shown do
                 offered[#offered + 1] = shown[j]
             end
+
+            empty(shown)
         elseif (shownBy.tick) then
             shownBy.tick()
         end
@@ -1841,10 +2080,10 @@ function refresh(isSpread)
 
     recycle(points)
 
-    points = offered
+    points, offered = offered, points
 
-    if (getTook) then
-        local tookMs = getTook()
+    if (isSpread) then
+        local tookMs = pacedMs + GetNetworkTimeAccurate() - pacedFrameAt
 
         lastTookMs, beforeTookMs = tookMs, lastTookMs or tookMs
     end
